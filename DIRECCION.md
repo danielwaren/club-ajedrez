@@ -65,7 +65,7 @@ El relato avanza por escenas: cada gesto (rueda, trackpad, toque o tecla) lleva 
 | IV · La comunidad | Las piezas abandonan el combate y forman un círculo alrededor del tablero, blancas y negras alternadas. Luz cálida. | "Un tablero nos reúne. Una pasión nos conecta." |
 | V · Tu próximo movimiento | El rey queda solo en el centro; la cámara se acerca y el tablero se ilumina. | "Tu próxima jugada comienza aquí." |
 
-Luego, las secciones informativas (Club, Historia, Torneos, Clases, Noticias, Galería, Inscripción, Contacto) se leen sobre un fondo vivo: la escena 3D se pausa y la historia continúa en ocho láminas renderizadas en Blender (I La sala … VIII La comunidad), una por sección, que se funden entre sí, derivan lentamente, hacen parallax con el scroll y llevan polvo dorado en suspensión.
+Luego, las secciones informativas (Club, Historia, Torneos, Clases, Noticias, Galería, Inscripción, Contacto) se leen sobre un fondo vivo: la escena 3D se pausa y la historia continúa en ocho láminas renderizadas en Blender (I La sala … VIII La comunidad), una por sección, con las mismas piezas Staunton y la misma Najdorf de la escena 3D (V «La idea» muestra 5…a6 con a6 y b5 iluminadas), que se funden entre sí, derivan lentamente, hacen parallax con el scroll y llevan polvo dorado en suspensión.
 
 ## 3. Arquitectura técnica
 

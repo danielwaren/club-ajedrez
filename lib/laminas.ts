@@ -3,14 +3,14 @@ import sala from "@/assets/laminas/sala.jpg";
 import estructura from "@/assets/laminas/estructura.jpg";
 import reloj from "@/assets/laminas/reloj.jpg";
 import escuela from "@/assets/laminas/escuela.jpg";
-import bateria from "@/assets/laminas/bateria.jpg";
+import idea from "@/assets/laminas/idea.jpg";
 import caballo from "@/assets/laminas/caballo.jpg";
 import rey from "@/assets/laminas/rey.jpg";
 import comunidad from "@/assets/laminas/comunidad.jpg";
 
 /**
- * Láminas renderizadas en Blender (blender/escaque.py). Mismas piezas y misma
- * partida que la escena 3D: la historia continúa en imágenes detrás de las
+ * Láminas renderizadas en Blender (blender/escaque.py). Mismas piezas Staunton y
+ * misma partida (la Najdorf) que la escena 3D: la historia continúa en imágenes detrás de las
  * secciones informativas, una lámina por sección.
  */
 export type Lamina = {
@@ -44,25 +44,25 @@ export const laminas: Lamina[] = [
   {
     key: "reloj", img: reloj, section: "torneos", numeral: "III", title: "El reloj",
     line: "Cada segundo es una decisión que no vuelve.",
-    alt: "Reloj de ajedrez analógico de madera junto al tablero, con una partida en curso",
+    alt: "Reloj de ajedrez analógico de madera junto al tablero, con una Siciliana Najdorf en curso",
     focus: "30% 60%", drift: [-1.5, 1],
   },
   {
     key: "escuela", img: escuela, section: "clases", numeral: "IV", title: "La escuela",
     line: "Vista desde arriba, una partida se lee como un mapa.",
-    alt: "Tablero de mármol visto desde arriba, con las piezas a mitad de partida",
+    alt: "Tablero de mármol visto desde arriba: la Najdorf tras 8.O-O O-O",
     focus: "50% 50%", drift: [1, -2],
   },
   {
-    key: "bateria", img: bateria, section: "noticias", numeral: "V", title: "La batería",
-    line: "La dama y el alfil apuntan juntos a f7. Las casillas lo saben antes que el rival.",
-    alt: "Tablero con la diagonal de la dama y el alfil blancos iluminada en oro hacia f7",
+    key: "idea", img: idea, section: "noticias", numeral: "V", title: "La idea",
+    line: "5…a6: un peón quieto le quita b5 a las blancas. En la Najdorf, la idea llega antes que el ataque.",
+    alt: "Posición de la Najdorf tras 5…a6, con las casillas a6 y b5 iluminadas en ámbar",
     focus: "45% 50%", drift: [-2, 1],
   },
   {
     key: "caballo", img: caballo, section: "galeria", numeral: "VI", title: "El caballo",
     line: "La única pieza que salta: ve caminos que las demás no ven.",
-    alt: "Caballo blanco con anillo dorado en f3, iluminado de costado",
+    alt: "Caballo blanco Staunton en f3, visto de frente tras 1.e4 c5 2.Cf3",
     focus: "55% 50%", drift: [1.5, -1],
   },
   {

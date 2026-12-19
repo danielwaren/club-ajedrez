@@ -12,7 +12,7 @@ DST = os.path.join(ROOT, "assets", "laminas")
 os.makedirs(DST, exist_ok=True)
 
 for name in sorted(os.listdir(SRC)):
-    if not name.endswith(".png") or name.endswith("_preview.png"):
+    if not name.endswith(".png") or "_preview" in name:
         continue
     im = Image.open(os.path.join(SRC, name)).convert("RGB")
     im = ImageEnhance.Contrast(im).enhance(1.04)

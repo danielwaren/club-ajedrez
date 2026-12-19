@@ -3,14 +3,15 @@ Escaque — modelado y render de las láminas fotográficas del sitio (Blender 5
 
 Uso:
   blender -b --factory-startup --python blender/escaque.py -- --escena estructura --calidad final
-  escenas: estructura, bateria, comunidad, rey, caballo, escuela, reloj, sala  (o "todas")
+  escenas: estructura, idea, comunidad, rey, caballo, escuela, reloj, sala  (o "todas")
   calidad: preview (640x360, rápido) | final (1600x900)
 
-Las piezas usan los mismos perfiles que la escena Three.js (lib/pieces-geometry.ts)
-para que fotografía y 3D en tiempo real sean el mismo juego.
+Las piezas son los mismos modelos Staunton que usa la escena Three.js
+(public/models/chess/*.glb, generados con blender/piezas.py) y la partida es la
+misma Najdorf de lib/chess.ts: fotografía y 3D en tiempo real son el mismo juego.
 """
 import bpy, bmesh, math, os, sys, argparse
-from mathutils import Vector, Matrix
+from mathutils import Vector
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "blender", "out")
@@ -33,65 +34,6 @@ def link(ob, col=None):
     (col or bpy.context.scene.collection).objects.link(ob)
     return ob
 
-
-def arc(cx, cy, r, a0, a1, n=10):
-    pts = []
-    for i in range(n + 1):
-        a = math.radians(a0 + (a1 - a0) * i / n)
-        pts.append((max(0.0, cx + r * math.cos(a)), cy + r * math.sin(a)))
-    return pts
-
-
-def spline(pts, n):
-    """Catmull-Rom uniforme (equivale a THREE.SplineCurve.getPoints)."""
-    out = []
-    seg = len(pts) - 1
-    for i in range(n + 1):
-        t = i / n * seg
-        k = min(int(t), seg - 1)
-        u = t - k
-        p0 = pts[max(k - 1, 0)]
-        p1 = pts[k]
-        p2 = pts[k + 1]
-        p3 = pts[min(k + 2, seg)]
-        res = []
-        for d in range(2):
-            v0 = (p2[d] - p0[d]) * 0.5
-            v1 = (p3[d] - p1[d]) * 0.5
-            t2, t3 = u * u, u * u * u
-            res.append((2 * p1[d] - 2 * p2[d] + v0 + v1) * t3 + (-3 * p1[d] + 3 * p2[d] - 2 * v0 - v1) * t2 + v0 * u + p1[d])
-        out.append(tuple(res))
-    return out
-
-
-def base(r):
-    return [(0, 0), (r, 0), (r + 0.015, 0.02), (r + 0.015, 0.055), (r, 0.072), *arc(r - 0.045, 0.112, 0.048, -50, 90, 8)]
-
-
-def collar(y, r, neck):
-    return [(r - 0.01, y), (r + 0.005, y + 0.015), (r + 0.005, y + 0.03), (r - 0.012, y + 0.045), (neck + 0.02, y + 0.055),
-            (r - 0.02, y + 0.065), (r - 0.012, y + 0.08), (r - 0.03, y + 0.095), (neck, y + 0.1)]
-
-
-Q = 16
-PROFILES = {
-    "p": [*base(0.3), *spline([(0.255, 0.16), (0.2, 0.18), (0.145, 0.23), (0.12, 0.3), (0.106, 0.38), (0.1, 0.43)], Q),
-          (0.16, 0.44), (0.178, 0.455), (0.178, 0.47), (0.16, 0.487), (0.09, 0.497), *arc(0, 0.618, 0.135, -60, 90, 14)],
-    "r": [*base(0.33), *spline([(0.285, 0.16), (0.24, 0.175), (0.212, 0.21), (0.203, 0.3), (0.2, 0.42), (0.206, 0.52), (0.225, 0.58), (0.25, 0.61)], Q),
-          (0.268, 0.625), (0.268, 0.648), (0.24, 0.664), (0.238, 0.68), (0.238, 0.8), (0.15, 0.8), (0.15, 0.78), (0, 0.78)],
-    "n": [*base(0.33), (0.25, 0.17), (0.222, 0.2), (0.216, 0.235), (0.232, 0.255), (0.232, 0.28), (0.2, 0.3), (0, 0.3)],
-    "b": [*base(0.31), *spline([(0.265, 0.16), (0.21, 0.18), (0.16, 0.23), (0.13, 0.31), (0.112, 0.41), (0.1, 0.5), (0.098, 0.54)], Q),
-          *collar(0.545, 0.185, 0.09),
-          *spline([(0.09, 0.65), (0.13, 0.7), (0.158, 0.76), (0.163, 0.82), (0.15, 0.88), (0.12, 0.935), (0.075, 0.98), (0.032, 1.005)], Q),
-          *arc(0, 1.048, 0.045, -60, 90, 8)],
-    "q": [*base(0.345), *spline([(0.3, 0.165), (0.245, 0.19), (0.19, 0.245), (0.15, 0.34), (0.127, 0.46), (0.117, 0.58), (0.117, 0.66)], Q),
-          *collar(0.675, 0.22, 0.12), *spline([(0.12, 0.78), (0.138, 0.86), (0.172, 0.95), (0.204, 1.02), (0.218, 1.045)], Q),
-          (0.2, 1.058), (0.15, 1.05), *spline([(0.135, 1.06), (0.11, 1.12), (0.07, 1.16), (0.03, 1.178)], 8),
-          *arc(0, 1.232, 0.05, -60, 90, 8)],
-    "k": [*base(0.355), *spline([(0.31, 0.17), (0.255, 0.2), (0.2, 0.255), (0.162, 0.36), (0.137, 0.49), (0.127, 0.63), (0.127, 0.72)], Q),
-          *collar(0.735, 0.228, 0.13), *spline([(0.13, 0.84), (0.148, 0.93), (0.182, 1.03), (0.212, 1.11), (0.224, 1.13)], Q),
-          (0.21, 1.146), (0.165, 1.152), *spline([(0.155, 1.17), (0.12, 1.2), (0.07, 1.218), (0.0, 1.224)], 8)],
-}
 
 # ───────────────────────── materiales ─────────────────────────
 
@@ -177,6 +119,11 @@ def build_materials():
     m, b = principled("Oro", lin("#c9a15e"), rough=0.26, metal=1.0)
     add_bump(m, b, 90, 0.05)
     MATS["gold"] = m
+    # Fieltro verde de la base de las piezas (igual que en la escena 3D).
+    m, b = principled("Fieltro", lin("#16271d"), rough=1.0)
+    b.inputs["Sheen Weight"].default_value = 1.0
+    b.inputs["Sheen Tint"].default_value = (*lin("#3d5c47"), 1)
+    MATS["felt"] = m
 
     # Mármol del tablero: damero (Checker) que mezcla mármol marfil y mármol negro.
     m, b = principled("Marmol", (0.8, 0.8, 0.8), rough=0.14, coat=0.7, coat_rough=0.05)
@@ -218,164 +165,32 @@ def build_materials():
 # ───────────────────────── geometría de piezas ─────────────────────────
 
 
-def bm_lathe(bm, profile, segs, mat_index=0):
-    verts = [bm.verts.new((r, 0, z)) for r, z in profile]
-    edges = [bm.edges.new((verts[i], verts[i + 1])) for i in range(len(verts) - 1)
-             if (verts[i].co - verts[i + 1].co).length > 1e-6]
-    res = bmesh.ops.spin(bm, geom=verts + edges, cent=(0, 0, 0), axis=(0, 0, 1), steps=segs, angle=2 * math.pi)
-    return res
-
-
-def bm_torus(bm, R, r, z, seg=64, ring=12):
-    rows = []
-    for i in range(seg):
-        a = 2 * math.pi * i / seg
-        row = []
-        for j in range(ring):
-            b = 2 * math.pi * j / ring
-            x = (R + r * math.cos(b)) * math.cos(a)
-            y = (R + r * math.cos(b)) * math.sin(a)
-            row.append(bm.verts.new((x, y, z + r * math.sin(b))))
-        rows.append(row)
-    faces = []
-    for i in range(seg):
-        for j in range(ring):
-            a, b2 = rows[i][j], rows[(i + 1) % seg][j]
-            c, d = rows[(i + 1) % seg][(j + 1) % ring], rows[i][(j + 1) % ring]
-            faces.append(bm.faces.new((a, b2, c, d)))
-    return faces
-
-
-def bm_box(bm, size, loc):
-    res = bmesh.ops.create_cube(bm, size=1.0, matrix=Matrix.Translation(loc) @ Matrix.Diagonal((*size, 1)))
-    return list({f for v in res["verts"] for f in v.link_faces})
-
-
-def bm_sphere(bm, r, loc, seg=20):
-    res = bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=seg // 2, radius=r, matrix=Matrix.Translation(loc))
-    return list({f for v in res["verts"] for f in v.link_faces})
-
-
-def knight_outline(n=20):
-    pts = [(-0.19, 0.28)]
-    cur = [(-0.19, 0.28)]
-
-    def L(p):
-        pts.append(p)
-        cur[0] = p
-
-    def Qd(c, p):
-        p0 = cur[0]
-        for i in range(1, n + 1):
-            t = i / n
-            pts.append(tuple((1 - t) ** 2 * p0[k] + 2 * (1 - t) * t * c[k] + t * t * p[k] for k in range(2)))
-        cur[0] = p
-
-    def C(c1, c2, p):
-        p0 = cur[0]
-        for i in range(1, n + 1):
-            t = i / n
-            pts.append(tuple((1 - t) ** 3 * p0[k] + 3 * (1 - t) ** 2 * t * c1[k] + 3 * (1 - t) * t * t * c2[k] + t ** 3 * p[k] for k in range(2)))
-        cur[0] = p
-
-    L((0.17, 0.28))
-    Qd((0.215, 0.37), (0.13, 0.45))
-    Qd((0.1, 0.49), (0.14, 0.51))
-    C((0.2, 0.52), (0.255, 0.53), (0.285, 0.57))
-    Qd((0.315, 0.61), (0.28, 0.655))
-    C((0.21, 0.72), (0.13, 0.8), (0.075, 0.86))
-    L((0.06, 0.965))
-    L((0.0, 0.9))
-    L((-0.035, 0.955))
-    L((-0.07, 0.875))
-    C((-0.14, 0.84), (-0.2, 0.76), (-0.21, 0.63))
-    C((-0.225, 0.5), (-0.255, 0.38), (-0.19, 0.28))
-    # Quita el punto final duplicado y puntos casi iguales.
-    clean = []
-    for p in pts[:-1]:
-        if not clean or (abs(p[0] - clean[-1][0]) + abs(p[1] - clean[-1][1])) > 1e-4:
-            clean.append(p)
-    return clean
-
-
-def knight_head_mesh():
-    depth = 0.15
-    bm = bmesh.new()
-    vs = [bm.verts.new((x, -depth / 2, z)) for x, z in knight_outline()]
-    face = bm.faces.new(vs)
-    res = bmesh.ops.extrude_face_region(bm, geom=[face])
-    moved = [e for e in res["geom"] if isinstance(e, bmesh.types.BMVert)]
-    bmesh.ops.translate(bm, verts=moved, vec=(0, depth, 0))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    me = bpy.data.meshes.new("cabeza_tmp")
-    bm.to_mesh(me)
-    bm.free()
-    ob = link(bpy.data.objects.new("cabeza_tmp", me))
-    bev = ob.modifiers.new("bisel", "BEVEL")
-    bev.width = 0.03
-    bev.segments = 4
-    bev.limit_method = "ANGLE"
-    bev.angle_limit = math.radians(35)
-    tri = ob.modifiers.new("tri", "TRIANGULATE")
-    dg = bpy.context.evaluated_depsgraph_get()
-    ev = ob.evaluated_get(dg)
-    me2 = bpy.data.meshes.new_from_object(ev)
-    bpy.data.objects.remove(ob)
-    return me2
-
-
-def mark_sharp(bm, angle=38):
-    for f in bm.faces:
-        f.smooth = True
-    lim = math.radians(angle)
-    for e in bm.edges:
-        if len(e.link_faces) == 2 and e.calc_face_angle(0) > lim:
-            e.smooth = False
+MODEL_NAMES = {"k": "king", "q": "queen", "r": "rook", "b": "bishop", "n": "knight", "p": "pawn"}
 
 
 def build_piece_mesh(t):
-    bm = bmesh.new()
-    bm_lathe(bm, PROFILES[t], 96)
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
-    gold = []
-    if t == "r":
-        for i in range(6):
-            a0 = i / 6 * 2 * math.pi
-            v = [bm.verts.new((0.15 * math.cos(a0), 0.15 * math.sin(a0), 0.8)),
-                 bm.verts.new((0.238 * math.cos(a0), 0.238 * math.sin(a0), 0.8)),
-                 bm.verts.new((0.238 * math.cos(a0), 0.238 * math.sin(a0), 0.885)),
-                 bm.verts.new((0.15 * math.cos(a0), 0.15 * math.sin(a0), 0.885))]
-            f = bm.faces.new(v)
-            bmesh.ops.spin(bm, geom=[f] + v + list(f.edges), cent=(0, 0, 0), axis=(0, 0, 1), steps=10, angle=2 * math.pi / 6 - 0.36)
-        gold += bm_torus(bm, 0.268, 0.011, 0.637)
-    if t == "n":
-        tmp = knight_head_mesh()
-        bm.from_mesh(tmp)
-        bpy.data.meshes.remove(tmp)
-        gold += bm_torus(bm, 0.233, 0.011, 0.267)
-    if t == "b":
-        gold += bm_torus(bm, 0.19, 0.01, 0.567)
-        gold += bm_sphere(bm, 0.02, (0, 0, 1.1), 12)
-    if t == "q":
-        for i in range(9):
-            a = i / 9 * 2 * math.pi
-            bm_sphere(bm, 0.032, (math.cos(a) * 0.2, math.sin(a) * 0.2, 1.07), 14)
-        gold += bm_torus(bm, 0.225, 0.011, 0.697)
-        gold += bm_torus(bm, 0.214, 0.012, 1.045)
-    if t == "k":
-        gold += bm_torus(bm, 0.233, 0.011, 0.757)
-        gold += bm_torus(bm, 0.222, 0.012, 1.13)
-        gold += bm_box(bm, (0.058, 0.058, 0.25), (0, 0, 1.345))
-        gold += bm_box(bm, (0.18, 0.058, 0.058), (0, 0, 1.385))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
-    mark_sharp(bm)
-    gold_set = set(gold)
-    for f in bm.faces:
-        f.material_index = 1 if f in gold_set else 0
-    me = bpy.data.meshes.new(f"pieza_{t}")
-    bm.to_mesh(me)
-    bm.free()
-    return me
+    """Importa el modelo Staunton del sitio y une cuerpo (material 0) y fieltro (material 1)."""
+    path = os.path.join(ROOT, "public", "models", "chess", f"{MODEL_NAMES[t]}.glb")
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=path)
+    new = [o for o in bpy.data.objects if o not in before]
+    body = next(o for o in new if o.type == "MESH" and o.name.startswith("body"))
+    felt = next(o for o in new if o.type == "MESH" and o.name.startswith("felt"))
+    names = [o.name for o in new]
+    # Unir conservando las normales personalizadas del modelo (bmesh las perdería).
+    for idx, ob in enumerate((body, felt)):
+        for poly in ob.data.polygons:
+            poly.material_index = idx
+    with bpy.context.temp_override(active_object=body, selected_editable_objects=[body, felt], object=body):
+        bpy.ops.object.join()
+    body.data.transform(body.matrix_world)
+    out = body.data
+    out.name = f"pieza_{t}"
+    out.materials.clear()
+    for n in names:
+        if n in bpy.data.objects:
+            bpy.data.objects.remove(bpy.data.objects[n], do_unlink=True)
+    return out
 
 
 MESHES = {}
@@ -388,15 +203,16 @@ def piece_mesh(t, side):
             MESHES[t] = build_piece_mesh(t)
         me = MESHES[t].copy()
         me.materials.append(MATS[side])
-        me.materials.append(MATS["gold"])
+        me.materials.append(MATS["felt"])
         MESHES[key] = me
     return MESHES[key]
 
 
 def place_piece(t, side, x, y, z=0.0, rot=0.0, col=None, name=None):
     ob = bpy.data.objects.new(name or f"{side}{t}", piece_mesh(t, side))
-    if t == "n":
-        rot += math.radians(90 if side == "w" else -90) + math.radians(-20 if side == "w" else 20)
+    # Caballos y alfiles miran de perfil, igual que en la escena 3D.
+    if t in ("n", "b"):
+        rot += math.radians(90 if side == "w" else -90)
     ob.location = (x, y, z)
     ob.rotation_euler = (0, 0, rot)
     return link(ob, col)
@@ -422,14 +238,17 @@ def initial():
     return pos
 
 
-GAME = [("e2", "e4"), ("e7", "e5"), ("g1", "f3"), ("b8", "c6"), ("f1", "c4"), ("f8", "c5"), ("e1", "g1", "h1", "f1"),
-        ("g8", "f6"), ("f1", "e1"), ("e8", "g8", "h8", "f8"), ("c2", "c3"), ("d7", "d6"), ("d1", "b3")]
+# Siciliana Najdorf (la misma de lib/chess.ts):
+# 1.e4 c5 2.Cf3 d6 3.d4 cxd4 4.Cxd4 Cf6 5.Cc3 a6 6.Ae2 e5 7.Cb3 Ae7 8.O-O O-O
+GAME = [("e2", "e4"), ("c7", "c5"), ("g1", "f3"), ("d7", "d6"), ("d2", "d4"), ("c5", "d4"), ("f3", "d4"),
+        ("g8", "f6"), ("b1", "c3"), ("a7", "a6"), ("f1", "e2"), ("e7", "e5"), ("d4", "b3"), ("f8", "e7"),
+        ("e1", "g1", "h1", "f1"), ("e8", "g8", "h8", "f8")]
 
 
 def after(n):
     pos = initial()
     for m in GAME[:n]:
-        pos[m[1]] = pos.pop(m[0])
+        pos[m[1]] = pos.pop(m[0])  # una captura simplemente reemplaza a la pieza
         if len(m) == 4:
             pos[m[3]] = pos.pop(m[2])
     return pos
@@ -581,19 +400,17 @@ def esc_estructura():
     area("Relleno", (6.5, -6.0, 1.0), (2, -2.5, 0.4), 60, 3.0)
 
 
-def esc_bateria():
+def esc_idea():
+    # 5...a6: el peón de a6 le quita b5 a las blancas (la idea de la Najdorf).
     build_board()
     floor()
-    place_position(after(13))
-    for i, s in enumerate(["c4", "d5", "e6", "f7"]):
-        glow_square(s, 0.7 + i * 0.15)
-    for s in ["a4", "a3", "c2", "d1", "b4", "b5", "b6", "b7"]:
-        glow_square(s, 0.22)
-    glow_square("b3", 1.0)
-    camera((-6.6, -5.7, 3.1), (0.2, 1.3, 0.3), lens=55, fstop=3.2, focus=(-2.5, -1.5, 0.6))
+    place_position(after(10))
+    glow_square("a6", 1.0)
+    glow_square("b5", 1.4)
+    camera((-6.6, -5.7, 3.1), (-2.2, 1.4, 0.3), lens=55, fstop=3.2, focus=(-3.0, 1.0, 0.5))
     area("Cenital", (-1.0, 0.0, 7.0), (0, 0, 0), 900, 6.0, 4.0, WARM)
     area("Contraluz", (3.0, 7.5, 2.5), (0, 0, 0.5), 1200, 6.0, 1.0, COOL)
-    spot("Dama", (-4.0, -3.5, 4.5), (-2.5, -1.5, 0.6), 900, 22, 0.8, lin("#fff1dc"))
+    spot("Peon", (-5.0, -1.5, 4.5), (-3.0, 1.0, 0.5), 900, 22, 0.8, lin("#fff1dc"))
 
 
 def esc_comunidad():
@@ -601,7 +418,7 @@ def esc_comunidad():
     floor()
     place_piece("k", "w", 0, 0, name="rey_centro")
     others = []
-    pos = after(13)
+    pos = initial()
     for s, (side, t) in pos.items():
         if not (side == "w" and t == "k"):
             others.append((side, t))
@@ -640,7 +457,8 @@ def esc_caballo():
     build_board()
     floor()
     place_position(after(3))
-    camera((5.6, -0.9, 1.05), (1.5, -1.5, 0.55), lens=90, fstop=2.0, focus=(1.5, -1.5, 0.6))
+    # De frente y a tres cuartos: la cara del caballo hacia la cámara.
+    camera((3.9, 1.0, 1.25), (1.5, -1.5, 0.6), lens=80, fstop=2.0, focus=(1.5, -1.5, 0.6))
     spot("Clave", (3.5, -4.2, 3.2), (1.5, -1.5, 0.6), 520, 30, 0.9, lin("#fff3e0"), 0.5)
     area("Contraluz", (-0.6, 0.8, 1.6), (1.5, -1.5, 0.6), 520, 1.0, 2.0, COOL)
     area("Ambiente", (0, 0, 7), (0, 0, 0), 180, 8, 8, WARM)
@@ -649,7 +467,7 @@ def esc_caballo():
 def esc_escuela():
     build_board()
     floor()
-    place_position(after(13))
+    place_position(after(16))
     camera((0.0, -0.4, 13.5), (0, -0.2, 0), lens=50, fstop=None, roll=-8)
     area("Cenital", (5, -4, 9), (0, 0, 0), 800, 4, 4, WARM)
     area("Lateral", (-9, 2, 3), (0, 0, 0), 300, 4, 4, COOL)
@@ -700,7 +518,7 @@ def build_clock(loc):
 def esc_reloj():
     build_board()
     floor()
-    place_position(after(9))
+    place_position(after(10))
     build_clock((5.9, -0.8, -0.36))
     camera((8.8, -4.6, 0.75), (5.6, -0.6, 0.0), lens=70, fstop=2.0, focus=(5.9, -1.15, 0.1))
     spot("Clave", (6.0, -5.0, 3.2), (5.9, -0.8, 0.0), 700, 35, 0.9, lin("#fff1dc"), 0.5)
@@ -754,7 +572,7 @@ def esc_sala():
 
 ESCENAS = {
     "estructura": esc_estructura,
-    "bateria": esc_bateria,
+    "idea": esc_idea,
     "comunidad": esc_comunidad,
     "rey": esc_rey,
     "caballo": esc_caballo,

@@ -39,7 +39,7 @@ blender -b --factory-startup --python blender/escaque.py -- --escena todas --cal
 python3 blender/exportar.py
 ```
 
-Escenas: `sala`, `estructura`, `reloj`, `escuela`, `bateria`, `caballo`, `rey`, `comunidad`.
+Escenas: `sala`, `estructura`, `reloj`, `escuela`, `idea`, `caballo`, `rey`, `comunidad`.
 Next.js sirve cada lámina en WebP/AVIF al tamaño de la pantalla, y el fondo solo carga la
 lámina visible y sus vecinas.
 
