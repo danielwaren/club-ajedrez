@@ -8,7 +8,7 @@ export const site = {
   name: "Escaque",
   fullName: "Escaque — Club de Ajedrez",
   tagline: "Club de ajedrez",
-  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://clubescaque.cl",
+  url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://club-ajedrez.vercel.app",
   description:
     "Escaque es un club de ajedrez con sede propia: clases para todas las edades, talleres, torneos con valoración y una comunidad que se reúne alrededor del tablero desde 1978.",
   founded: 1978,
