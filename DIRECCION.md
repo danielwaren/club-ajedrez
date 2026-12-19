@@ -1,11 +1,11 @@
-# ESCAQUE — Club de Ajedrez
+# Club de Ajedrez
 Dirección artística y arquitectura técnica
 
 ## 1. Concepto
 
 **"Todo comienza con un movimiento."** El sitio es una exposición en penumbra: una sala negra donde un solo foco revela las piezas. El visitante no navega páginas; recorre cinco capítulos de una misma toma continua, y la cámara es el narrador.
 
-*Escaque* es el nombre clásico de cada casilla del tablero. La marca es una casilla dorada.
+La marca es solo el nombre, «Club de Ajedrez», en Marcellus (sin monograma).
 
 ### Principios
 - **Una sola luz manda.** Cada capítulo tiene un foco principal; lo demás cae a negro.
@@ -36,7 +36,7 @@ La de un club antiguo: mesas de madera oscura, piezas de hueso, relojes de lató
 ### Botones y cabecera
 - Botones mínimos, como una jugada anotada: un peón de latón en contorno, el rótulo y un filete corto. Al pasar el cursor el peón se rellena y avanza una casilla, el texto rueda y el filete recorre todo el botón. Los enlaces secundarios dibujan el salto en «L» del caballo.
 - Texto del relato sobre un único velo fijo de degradados suaves (abajo en móvil; a un lado en escritorio según el capítulo) que cambia con un fundido. Cada bloque de texto se desvanece antes de que su capítulo se suelte, así nunca se ve un borde.
-- Cabecera: monograma de escaque, una fila del tablero (a–h) que un rey recorre según el avance de la página, el capítulo o sección actual, y un menú que se despliega como un tablero de 64 casillas con la lámina de cada sección.
+- Cabecera: el nombre «Club de Ajedrez», una fila del tablero (a–h) que un rey recorre según el avance de la página, el capítulo o sección actual, y un menú que se despliega como un tablero de 64 casillas con la lámina de cada sección.
 
 ### El rey protagonista
 Fondo del capítulo I: un tablero infinito trazado en latón que se pierde en la penumbra (con una onda que parte del rey), un resplandor cálido en el horizonte y un haz de luz cenital con polvo suspendido. Todo se apaga cuando el rey baja al tablero; el haz vuelve en el final.
@@ -53,9 +53,11 @@ Rey Staunton torneado con detalle (peana con molduras, fuste en cimacio, collar�
 
 ## 2. Narrativa (scroll)
 
+El relato avanza por escenas: cada gesto (rueda, trackpad, toque o tecla) lleva a la parada siguiente (`STOPS` en `lib/timeline.ts`) con una transición de 1,1–2,7 s, de modo que el texto se lee y la animación se ve entera. Cada parada cae donde su texto está visible y su animación ya terminó. Fuera del relato el scroll es libre; al volver hacia arriba se frena en la salida del relato.
+
 | Capítulo | Escena | Texto |
 |---|---|---|
-| I · El origen | El rey emerge de la oscuridad, suspendido, girando. La cámara retrocede y aparece el tablero. | "Todo comienza con un movimiento." |
+| I · El origen | Composición centrada: el rey se materializa en el hueco entre la cabecera y el texto (CameraRig lo encuadra midiendo el DOM), luego entra el texto y, mientras tanto, el ejército blanco se levanta detrás en su formación de salida, con la casilla del rey vacía. Al primer scroll el ejército se deshace y el tablero sube desde el suelo. | "Todo comienza con un movimiento." |
 | II · El tablero | El rey desciende a e1; las 31 piezas restantes caen desde la oscuridad a sus casillas en ola. | "64 casillas. 32 piezas. Infinitas posibilidades." |
 | III · Cada movimiento cuenta | Partida real, jugada a jugada con el scroll: caballo en L, alfil en diagonal, torre en línea recta (enroque y Te1), la dama gira y forma batería con el alfil contra f7; el rey al centro de la escena. Las casillas recorridas se iluminan en oro. | "No se trata solamente de mover piezas…" |
 | IV · La comunidad | Las piezas abandonan el combate y forman un círculo alrededor del tablero, blancas y negras alternadas. Luz cálida. | "Un tablero nos reúne. Una pasión nos conecta." |

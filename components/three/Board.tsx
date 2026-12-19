@@ -64,6 +64,8 @@ export function Board({ tier }: { tier: Tier }) {
           `#include <dithering_fragment>
           float d = length(vBoardUv - 0.5) * 1.4142;
           float edge = uReveal * 1.25;
+          // Fuera del frente de aparición no se dibuja: se ve el suelo, sin losa negra.
+          if (d > edge) discard;
           float vis = 1.0 - smoothstep(edge - 0.22, edge, d);
           vec3 lit = gl_FragColor.rgb + diffuseColor.rgb * uLight * 0.22 * (1.0 - d * 0.6);
           gl_FragColor.rgb = lit * vis;`,
@@ -106,12 +108,19 @@ export function Board({ tier }: { tier: Tier }) {
   const ready = useRef(false);
 
   const frameGroup = useRef<THREE.Group>(null!);
+  const surface = useRef<THREE.Mesh>(null!);
+  const rise = useRef<THREE.Group>(null!);
 
   useFrame(({ clock }) => {
     const s = sceneState;
     uniforms.uReveal.value = s.reveal;
     uniforms.uLight.value = s.finale;
     frameGroup.current.visible = s.reveal > 0.01;
+    // Antes de emerger, la superficie taparía el suelo del capítulo I y
+    // dibujaría un borde recto detrás del rey. Luego sube desde debajo del suelo.
+    surface.current.visible = s.reveal > 0.01;
+    const r = clamp01(s.reveal / 0.6);
+    rise.current.position.y = -(1 - r * r * (3 - 2 * r)) * (FRAME_H + 0.08);
 
     const mesh = glowRef.current;
     if (!ready.current) {
@@ -206,36 +215,39 @@ export function Board({ tier }: { tier: Tier }) {
 
   return (
     <group>
-      {/* Superficie de juego */}
-      <mesh rotation-x={-Math.PI / 2} position-y={0.002} receiveShadow material={boardMaterial}>
-        <planeGeometry args={[BOARD, BOARD]} />
-      </mesh>
-
-      <group ref={frameGroup}>
-        {/* Marco de madera */}
-        <mesh position-y={-FRAME_H / 2} receiveShadow castShadow material={frameMaterials}>
-          <boxGeometry args={[FRAME, FRAME_H, FRAME]} />
+      {/* El tablero completo: sube desde el suelo al aparecer. */}
+      <group ref={rise}>
+        {/* Superficie de juego */}
+        <mesh ref={surface} rotation-x={-Math.PI / 2} position-y={0.002} receiveShadow material={boardMaterial} visible={false}>
+          <planeGeometry args={[BOARD, BOARD]} />
         </mesh>
-        {/* Filete de oro alrededor de las casillas */}
-        {[0, 1, 2, 3].map((i) => {
-          const horizontal = i < 2;
-          const sign = i % 2 === 0 ? 1 : -1;
-          return (
-            <mesh
-              key={i}
-              material={gold}
-              position={horizontal ? [0, 0.006, (sign * inlay) / 2] : [(sign * inlay) / 2, 0.006, 0]}
-            >
-              <boxGeometry args={horizontal ? [inlay + 0.045, 0.012, 0.045] : [0.045, 0.012, inlay + 0.045]} />
-            </mesh>
-          );
-        })}
-      </group>
 
-      {/* Casillas iluminadas */}
-      <instancedMesh ref={glowRef} args={[undefined, glowMaterial, 64]} frustumCulled={false} renderOrder={2}>
-        <planeGeometry args={[0.98, 0.98]} />
-      </instancedMesh>
+        <group ref={frameGroup}>
+          {/* Marco de madera */}
+          <mesh position-y={-FRAME_H / 2} receiveShadow castShadow material={frameMaterials}>
+            <boxGeometry args={[FRAME, FRAME_H, FRAME]} />
+          </mesh>
+          {/* Filete de oro alrededor de las casillas */}
+          {[0, 1, 2, 3].map((i) => {
+            const horizontal = i < 2;
+            const sign = i % 2 === 0 ? 1 : -1;
+            return (
+              <mesh
+                key={i}
+                material={gold}
+                position={horizontal ? [0, 0.006, (sign * inlay) / 2] : [(sign * inlay) / 2, 0.006, 0]}
+              >
+                <boxGeometry args={horizontal ? [inlay + 0.045, 0.012, 0.045] : [0.045, 0.012, inlay + 0.045]} />
+              </mesh>
+            );
+          })}
+        </group>
+
+        {/* Casillas iluminadas */}
+        <instancedMesh ref={glowRef} args={[undefined, glowMaterial, 64]} frustumCulled={false} renderOrder={2}>
+          <planeGeometry args={[0.98, 0.98]} />
+        </instancedMesh>
+      </group>
 
       {/* Suelo: espejo negro difuso en equipos potentes */}
       <mesh rotation-x={-Math.PI / 2} position-y={FLOOR_Y - 0.001} receiveShadow>

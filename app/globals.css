@@ -111,10 +111,11 @@ html.lenis body {
   transform: translate3d(0, 28px, 0);
   filter: blur(8px);
   pointer-events: none;
+  /* Salida rápida: el texto se va antes de que la escena siga avanzando. */
   transition:
-    opacity 0.9s var(--ease-cine),
-    transform 1.2s var(--ease-cine),
-    filter 0.9s var(--ease-cine);
+    opacity 0.45s var(--ease-cine),
+    transform 0.6s var(--ease-cine),
+    filter 0.45s var(--ease-cine);
 }
 .js .story-block[data-active="true"],
 .js .story-block:focus-within {
@@ -122,6 +123,10 @@ html.lenis body {
   transform: none;
   filter: none;
   pointer-events: auto;
+  transition:
+    opacity 0.9s var(--ease-cine),
+    transform 1.2s var(--ease-cine),
+    filter 0.9s var(--ease-cine);
 }
 /* Detalles secundarios del relato: solo si la pantalla tiene altura para ellos. */
 @media (max-height: 760px) {
@@ -159,10 +164,13 @@ html.lenis body {
   transition-delay: 0.18s;
 }
 .js #el-origen .story-block > :nth-child(3) {
-  transition-delay: 0.5s;
+  transition-delay: 0.45s;
+}
+.js #el-origen .story-block > :nth-child(4) {
+  transition-delay: 0.7s;
 }
 .js #el-origen .scroll-cue {
-  transition-delay: 0.9s;
+  transition-delay: 1.1s;
 }
 .intro #el-origen .story-block > *,
 .intro #el-origen .scroll-cue {
@@ -171,7 +179,17 @@ html.lenis body {
   filter: blur(10px);
 }
 .intro #el-origen .scroll-cue {
-  transform: translate3d(-50%, 26px, 0);
+  transform: translate3d(0, 26px, 0);
+}
+/* Bloque del capítulo I: centrado bajo el rey. */
+.hero-block .eyebrow {
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+@media (min-width: 768px) {
+  .hero-block .eyebrow {
+    margin-bottom: 1.5rem;
+  }
 }
 [data-motion="reduced"] .story-block {
   transform: none !important;
@@ -265,6 +283,12 @@ html:not([data-chapter]) .sc-bottom,
     );
   }
 }
+/* En móvil el rótulo del capítulo cabe en una línea. */
+@media (max-width: 767px) {
+  .story-block .eyebrow {
+    letter-spacing: 0.16em;
+  }
+}
 /* Final: el tablero encendido queda detrás del texto; velo más denso. */
 [data-chapter="final"] .sc-bottom {
   background: linear-gradient(
@@ -278,15 +302,28 @@ html:not([data-chapter]) .sc-bottom,
     rgb(11 10 9 / 0) 82%
   );
 }
+@media (max-width: 767px) {
+  [data-chapter="final"] .sc-bottom {
+    background: linear-gradient(
+      to top,
+      rgb(11 10 9 / 0.98) 0%,
+      rgb(11 10 9 / 0.95) 26%,
+      rgb(11 10 9 / 0.88) 40%,
+      rgb(11 10 9 / 0.68) 52%,
+      rgb(11 10 9 / 0.38) 63%,
+      rgb(11 10 9 / 0.14) 74%,
+      rgb(11 10 9 / 0) 86%
+    );
+  }
+}
 [data-chapter="info"] .story-scrim {
   opacity: 0;
 }
 
 .scroll-cue {
   position: absolute;
-  left: 50%;
-  bottom: 2.2rem;
-  transform: translateX(-50%);
+  right: 3rem;
+  bottom: 2.4rem;
   display: none;
   flex-direction: column;
   align-items: center;
@@ -629,67 +666,17 @@ html:not([data-chapter]) .sc-bottom,
   align-items: center;
   gap: 0.9rem;
 }
-.hdr-mono {
-  width: 1.45rem;
-  height: 1.45rem;
-  overflow: visible;
-}
-.hdr-mono rect {
-  stroke: var(--color-gold);
-  stroke-width: 1;
-  fill: transparent;
-  transform-box: fill-box;
-  transform-origin: center;
-  transition:
-    fill 0.6s var(--ease-snap),
-    transform 0.7s var(--ease-snap);
-}
-.hdr-mono .m1,
-.hdr-mono .m4 {
-  fill: var(--color-gold);
-}
-.hdr-brand:is(:hover, :focus-visible) .hdr-mono .m1,
-.hdr-brand:is(:hover, :focus-visible) .hdr-mono .m4 {
-  fill: transparent;
-  transform: rotate(90deg);
-}
-.hdr-brand:is(:hover, :focus-visible) .hdr-mono .m2,
-.hdr-brand:is(:hover, :focus-visible) .hdr-mono .m3 {
-  fill: var(--color-lacre);
-  transform: rotate(-90deg);
-}
-.hdr-word {
-  display: flex;
-  flex-direction: column;
-  gap: 0.15rem;
-  line-height: 1;
-}
 .hdr-name {
   font-family: var(--font-display);
-  font-size: 1.45rem;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-size: clamp(1.05rem, 3.6vw, 1.4rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+  white-space: nowrap;
   color: var(--color-ivory);
+  transition: color 0.4s ease;
 }
-.hdr-word small {
-  font-family: var(--font-mono);
-  font-size: 0.56rem;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--color-bone);
-  transition:
-    opacity 0.5s,
-    max-height 0.5s var(--ease-cine);
-  max-height: 1rem;
-}
-@media (max-width: 539px) {
-  .hdr-word small {
-    display: none;
-  }
-}
-.site-header[data-scrolled="true"] .hdr-word small {
-  opacity: 0;
-  max-height: 0;
+.hdr-brand:is(:hover, :focus-visible) .hdr-name {
+  color: var(--color-gold-light);
 }
 
 /* Estado: capítulo o sección actual + una fila del tablero (a–h) que el rey recorre */

@@ -19,10 +19,10 @@ const NOTATION = (() => {
 function Eyebrow({ index }: { index: number }) {
   const c = chapters[index];
   return (
-    <p className="eyebrow mb-6 flex items-center gap-4">
-      <span className="text-gold">Capítulo {c.numeral}</span>
-      <span aria-hidden className="h-px w-10 bg-gold/50" />
-      <span>{c.title}</span>
+    <p className="eyebrow mb-6 flex items-center gap-3 md:gap-4">
+      <span className="shrink-0 whitespace-nowrap text-gold">Capítulo {c.numeral}</span>
+      <span aria-hidden className="h-px w-6 shrink-0 bg-gold/50 md:w-10" />
+      <span className="whitespace-nowrap">{c.title}</span>
     </p>
   );
 }
@@ -49,20 +49,24 @@ export function Story() {
         style={{ height: `${CHAPTERS.origen.len}vh` }}
       >
         <div className="sticky top-0 flex h-svh items-end">
-          <div className="story-block relative mx-auto w-full max-w-[1400px] px-6 pb-[12vh] md:px-12" {...win(TEXT_WINDOWS.origen)}>
+          {/* Composición centrada: el rey ocupa el hueco entre el encabezado y este bloque
+              (CameraRig lo encuadra midiendo data-hero-text). */}
+          <div
+            data-hero-text
+            className="story-block hero-block relative mx-auto flex w-full max-w-[1400px] flex-col items-center px-6 pb-[max(1.75rem,6svh)] text-center md:px-12 md:pb-[9svh]"
+            {...win(TEXT_WINDOWS.origen)}
+          >
             <Eyebrow index={0} />
-            <h1 id="titulo-origen" className="display max-w-[16ch] text-[clamp(2rem,4.2vw,4.2rem)]">
+            <h1 id="titulo-origen" className="display max-w-[16ch] text-[clamp(2rem,4vw,4rem)]">
               Todo comienza con <em>un movimiento.</em>
             </h1>
-            <div className="mt-8 flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-              <p className="lead max-w-[38ch]">
-                El pensamiento estratégico, la paciencia y la inteligencia se encuentran en un mismo tablero.
-              </p>
-              <a href={`#${chapters[1].id}`} className="btn-primary self-start">
-                <Mark />
-                <Label>Descubrir el club</Label>
-              </a>
-            </div>
+            <p className="lead mt-4 max-w-[36ch] md:mt-6">
+              El pensamiento estratégico, la paciencia y la inteligencia se encuentran en un mismo tablero.
+            </p>
+            <a href={`#${chapters[1].id}`} className="btn-primary mt-6 md:mt-8">
+              <Mark />
+              <Label>Descubrir el club</Label>
+            </a>
           </div>
           <div className="scroll-cue" aria-hidden>
             <span>Desliza</span>
@@ -164,7 +168,7 @@ export function Story() {
                 Un tablero nos reúne. <em>Una pasión nos conecta.</em>
               </h2>
               <p className="body mt-6 max-w-[46ch]">
-                Las piezas dejan de enfrentarse y se sientan alrededor del mismo tablero. Así es Escaque: un club
+                Las piezas dejan de enfrentarse y se sientan alrededor del mismo tablero. Así es este club: un lugar
                 donde la competencia es la excusa y la comunidad es el motivo.
               </p>
               <ul className="tall-only mt-8 hidden gap-x-8 gap-y-3 sm:grid sm:grid-cols-3">

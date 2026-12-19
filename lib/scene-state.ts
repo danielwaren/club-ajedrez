@@ -31,7 +31,14 @@ export const sceneState = {
   /** Final: tablero iluminado y cámara junto al rey. */
   finale: 0,
   /** Desplazamiento de lente horizontal (fracción del ancho): deja aire al texto. */
-  shift: 0.2,
+  shift: 0,
+  /** El ejército aparece tras el rey al cargar (0 → 1, por tiempo). */
+  army: 0,
+  /** Salida del cuadro inicial con el scroll (0 → 1 en los primeros ~90 vh). */
+  heroOut: 0,
+  /** Hueco libre para el rey en el capítulo I, en fracciones del alto: entre el
+      encabezado (top) y el bloque de texto (bottom). Lo mide StoryDirector. */
+  heroFrame: { top: 0.12, bottom: 0.55 },
   /** Puntero normalizado (-1 a 1). */
   pointer: { x: 0, y: 0 },
   /** Preferencia de movimiento reducido. */

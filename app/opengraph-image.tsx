@@ -28,7 +28,7 @@ export default function OpengraphImage() {
         }}
       >
         <div style={{ display: "flex", flexDirection: "column", maxWidth: 640 }}>
-          <div style={{ fontSize: 22, letterSpacing: 10, color: "#b8955a", textTransform: "uppercase" }}>{`${site.name} · Club de ajedrez`}</div>
+          <div style={{ fontSize: 22, letterSpacing: 10, color: "#b8955a", textTransform: "uppercase" }}>{`${site.name} · Desde ${site.founded}`}</div>
           <div style={{ fontSize: 84, lineHeight: 1, marginTop: 30 }}>Todo comienza con un movimiento.</div>
           <div style={{ fontSize: 26, marginTop: 30, color: "#a8a091" }}>Clases · Talleres · Torneos · Comunidad</div>
         </div>

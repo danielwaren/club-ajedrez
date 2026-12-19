@@ -32,6 +32,7 @@ export function StoryDirector() {
     }
 
     // Composición: la escena cede espacio al texto de cada capítulo.
+    tl.to(s, { heroOut: 1, duration: 90, ease: "power1.inOut" }, 0);
     tl.to(s, { shift: -0.17, duration: 120, ease: "sine.inOut" }, 120);
     tl.to(s, { shift: 0.1, duration: 80, ease: "sine.inOut" }, 360);
     tl.to(s, { shift: 0.2, duration: 80, ease: "sine.inOut" }, CHAPTERS.comunidad.start - 20);
@@ -39,8 +40,9 @@ export function StoryDirector() {
 
     // I → II: el tablero emerge; el rey desciende; las piezas caen.
     tl.to(s, { reveal: 1, duration: 190, ease: "power1.inOut" }, 40);
-    tl.to(s, { kingDescend: 1, duration: 120, ease: "none" }, 205);
-    tl.to(s, { assemble: 1, duration: 160, ease: "none" }, 215);
+    // Ambos terminan antes de la parada del capítulo II (300 vh): nada queda a medio caer.
+    tl.to(s, { kingDescend: 1, duration: 88, ease: "none" }, 205);
+    tl.to(s, { assemble: 1, duration: 86, ease: "none" }, 210);
 
     // III: la partida, jugada a jugada.
     BEATS.forEach((b) => {
@@ -123,7 +125,8 @@ export function StoryDirector() {
         trigger: "#relato",
         start: "top top",
         end: "bottom bottom",
-        scrub: 1.1,
+        // El paginador ya suaviza cada transición: casi sin retraso, texto y escena van juntos.
+        scrub: 0.12,
         animation: tl,
       });
     }
@@ -144,9 +147,24 @@ export function StoryDirector() {
     const refresh = () => ScrollTrigger.refresh();
     window.addEventListener("load", refresh);
 
+    // Hueco del rey en el capítulo I: entre el encabezado y el bloque de texto.
+    const measure = () => {
+      const block = document.querySelector<HTMLElement>("[data-hero-text]");
+      const pin = block?.parentElement;
+      const header = document.querySelector<HTMLElement>(".site-header");
+      if (!block || !pin || !pin.offsetHeight) return;
+      const h = pin.offsetHeight;
+      s.heroFrame.top = (header?.offsetHeight ?? 72) / h;
+      s.heroFrame.bottom = block.offsetTop / h;
+    };
+    measure();
+    document.fonts?.ready.then(measure);
+    window.addEventListener("resize", measure);
+
     return () => {
       gsap.ticker.remove(tick);
       window.removeEventListener("load", refresh);
+      window.removeEventListener("resize", measure);
       st.kill();
       vis.kill();
       tl.kill();

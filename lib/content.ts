@@ -5,14 +5,14 @@
  */
 
 export const site = {
-  name: "Escaque",
-  fullName: "Escaque — Club de Ajedrez",
+  name: "Club de Ajedrez",
+  fullName: "Club de Ajedrez",
   tagline: "Club de ajedrez",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://club-ajedrez.vercel.app",
   description:
-    "Escaque es un club de ajedrez con sede propia: clases para todas las edades, talleres, torneos con valoración y una comunidad que se reúne alrededor del tablero desde 1978.",
+    "Club de ajedrez con sede propia: clases para todas las edades, talleres, torneos con valoración y una comunidad que se reúne alrededor del tablero desde 1978.",
   founded: 1978,
-  email: "contacto@clubescaque.cl",
+  email: "contacto@clubdeajedrez.cl",
   phone: "+56 9 1234 5678",
   phoneHref: "+56912345678",
   address: {
@@ -109,7 +109,7 @@ export const stats = [
 ];
 
 export const history = [
-  { year: "1978", text: "Doce aficionados fundan Escaque en la trastienda de una librería del centro." },
+  { year: "1978", text: "Doce aficionados fundan el club en la trastienda de una librería del centro." },
   { year: "1991", text: "Primer torneo abierto con valoración FIDE organizado por el club." },
   { year: "2004", text: "Nace la Escuela Infantil, hoy con más de cien alumnos cada año." },
   { year: "2016", text: "Tres socios del club representan al país en la Olimpiada de Ajedrez." },
@@ -188,7 +188,7 @@ export const tournaments: Tournament[] = [
     rated: "FIDE estándar",
     fee: "Exclusivo socios",
     status: "pronto",
-    description: "Ocho sábados para coronar al campeón o campeona de Escaque 2027.",
+    description: "Ocho sábados para coronar al campeón o campeona del club 2027.",
   },
 ];
 

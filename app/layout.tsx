@@ -34,7 +34,6 @@ export const metadata: Metadata = {
     "escuela de ajedrez",
     "ajedrez Santiago",
     "FIDE",
-    site.name,
   ],
   alternates: { canonical: "/" },
   openGraph: {

@@ -7,7 +7,7 @@ export function Footer() {
       <div className="grid gap-12 border-t border-graphite pt-12 md:grid-cols-12">
         <div className="md:col-span-5">
           <p className="font-display text-[clamp(1.7rem,3.2vw,2.8rem)] leading-none tracking-[0.12em] text-ivory">{site.name.toUpperCase()}</p>
-          <p className="eyebrow mt-4">Club de ajedrez · desde {site.founded}</p>
+          <p className="eyebrow mt-4">Desde {site.founded}</p>
         </div>
         <nav aria-label="Pie de página" className="md:col-span-4">
           <ul className="grid grid-cols-2 gap-2 text-sm">

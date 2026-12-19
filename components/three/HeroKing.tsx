@@ -25,26 +25,36 @@ const shortestAngle = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
-type Uniforms = { uBuild: { value: number }; uEdge: { value: THREE.Color } };
+export type BuildUniforms = {
+  uBuild: { value: number };
+  uEdge: { value: THREE.Color };
+  /** Alto de la pieza (la línea de corte la recorre entera). */
+  uH: { value: number };
+  /** Intensidad del filete dorado. */
+  uGlow: { value: number };
+};
+type Uniforms = BuildUniforms;
 
 /**
  * Materializa la pieza de abajo arriba: descarta lo que está sobre la línea
  * de corte (con una ondulación leve) y enciende un filete dorado en el borde.
  */
-function withBuild<T extends THREE.MeshStandardMaterial>(material: T, uniforms: Uniforms): T {
+export function withBuild<T extends THREE.MeshStandardMaterial>(material: T, uniforms: Uniforms): T {
   material.side = THREE.DoubleSide;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uBuild = uniforms.uBuild;
     shader.uniforms.uEdge = uniforms.uEdge;
+    shader.uniforms.uH = uniforms.uH;
+    shader.uniforms.uGlow = uniforms.uGlow;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vLocal;")
       .replace("#include <begin_vertex>", "#include <begin_vertex>\nvLocal = position;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec3 vLocal;\nuniform float uBuild;\nuniform vec3 uEdge;")
+      .replace("#include <common>", "#include <common>\nvarying vec3 vLocal;\nuniform float uBuild;\nuniform vec3 uEdge;\nuniform float uH;\nuniform float uGlow;")
       .replace(
         "#include <clipping_planes_fragment>",
         `#include <clipping_planes_fragment>
-        float cutH = uBuild * ${(KING_H + 0.16).toFixed(2)} - 0.08;
+        float cutH = uBuild * (uH + 0.16) - 0.08;
         float ang = atan(vLocal.z, vLocal.x);
         float wav = sin(ang * 7.0 + uBuild * 24.0) * 0.012 + sin(vLocal.x * 41.0 + vLocal.z * 29.0) * 0.006;
         float dCut = cutH + wav - vLocal.y;
@@ -54,11 +64,11 @@ function withBuild<T extends THREE.MeshStandardMaterial>(material: T, uniforms: 
         "#include <emissivemap_fragment>",
         `#include <emissivemap_fragment>
         float edge = (1.0 - smoothstep(0.0, 0.055, dCut)) * (1.0 - step(0.999, uBuild));
-        totalEmissiveRadiance += uEdge * edge * 7.0;
+        totalEmissiveRadiance += uEdge * edge * uGlow;
         if (!gl_FrontFacing) totalEmissiveRadiance += uEdge * 0.35 * (1.0 - smoothstep(0.0, 0.4, dCut)) * (1.0 - step(0.999, uBuild));`,
       );
   };
-  material.customProgramCacheKey = () => "escaque-build";
+  material.customProgramCacheKey = () => "piece-build";
   return material;
 }
 
@@ -81,7 +91,10 @@ export function HeroKing({
   ivory: THREE.MeshStandardMaterial;
   gold: THREE.MeshStandardMaterial;
 }) {
-  const uniforms = useMemo<Uniforms>(() => ({ uBuild: { value: 0 }, uEdge: { value: EDGE.clone() } }), []);
+  const uniforms = useMemo<Uniforms>(
+    () => ({ uBuild: { value: 0 }, uEdge: { value: EDGE.clone() }, uH: { value: KING_H }, uGlow: { value: 7 } }),
+    [],
+  );
   const mats = useMemo(
     () => ({ body: withBuild(ivory.clone(), uniforms), accent: withBuild(gold.clone(), uniforms) }),
     [ivory, gold, uniforms],

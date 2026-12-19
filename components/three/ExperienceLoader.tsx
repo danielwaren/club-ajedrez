@@ -57,6 +57,7 @@ export function ExperienceLoader() {
     if (sceneState.reducedMotion) {
       sceneState.intro = 1;
       sceneState.kingBuild = 1;
+      sceneState.army = 1;
       revealIntro();
     } else {
       // Primero el rey: se materializa y, cuando ya está casi completo, entra el texto.
@@ -70,6 +71,8 @@ export function ExperienceLoader() {
           if (sceneState.kingBuild > 0.62) revealIntro();
         },
       });
+      // Mientras entra el texto, el ejército se levanta detrás del rey.
+      gsap.to(sceneState, { army: 1, duration: 2.8, delay: 2.1, ease: "power1.inOut" });
     }
   };
 

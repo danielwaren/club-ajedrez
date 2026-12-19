@@ -7,18 +7,6 @@ import { laminas } from "@/lib/laminas";
 import { Label, Mark } from "@/components/ui/Label";
 import { scrollToId } from "./SmoothScroll";
 
-/** Monograma: un escaque de 2×2 cuyas casillas se intercambian al pasar el cursor. */
-function Monogram() {
-  return (
-    <svg viewBox="0 0 20 20" className="hdr-mono" aria-hidden>
-      <rect className="m1" x="0.5" y="0.5" width="9" height="9" />
-      <rect className="m2" x="10.5" y="0.5" width="9" height="9" />
-      <rect className="m3" x="0.5" y="10.5" width="9" height="9" />
-      <rect className="m4" x="10.5" y="10.5" width="9" height="9" />
-    </svg>
-  );
-}
-
 /** Silueta mínima del rey para el indicador de avance. */
 function KingGlyph() {
   return (
@@ -126,11 +114,7 @@ export function Header() {
       <header ref={header} className="site-header" data-scrolled="false" data-menu-open={open}>
         <div className="hdr-inner">
           <a href="#el-origen" className="hdr-brand" aria-label={`${site.fullName}, volver al inicio`}>
-            <Monogram />
-            <span className="hdr-word">
-              <span className="hdr-name">{site.name}</span>
-              <small>Club de ajedrez · {site.founded}</small>
-            </span>
+            <span className="hdr-name">{site.name}</span>
           </a>
 
           <div className="hdr-status" aria-hidden>

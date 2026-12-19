@@ -7,7 +7,7 @@ export function Club() {
       <section id="club" aria-labelledby="club-titulo" className="info-section">
         <SectionHead id="club" index="01" label="El club" title={<>Un lugar para pensar despacio <em>en un mundo que corre.</em></>}>
           <p>
-            Escaque es un club de ajedrez abierto a cualquier persona que quiera aprender, competir o simplemente
+            Somos un club de ajedrez abierto a cualquier persona que quiera aprender, competir o simplemente
             sentarse frente a un tablero. Tenemos sede propia con cuarenta mesas, sala de análisis y biblioteca, y
             una agenda que reúne cada semana a niñas y niños, juveniles, aficionados y maestros titulados.
           </p>

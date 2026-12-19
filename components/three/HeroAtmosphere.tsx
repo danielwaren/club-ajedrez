@@ -29,6 +29,7 @@ export function HeroAtmosphere({ tier }: { tier: Tier }) {
       uGold: { value: GOLD.clone() },
       uWarm: { value: WARM.clone() },
       uPixel: { value: 1 },
+      uReveal: { value: 0 },
     }),
     [],
   );
@@ -49,7 +50,7 @@ export function HeroAtmosphere({ tier }: { tier: Tier }) {
             gl_Position = projectionMatrix * viewMatrix * w;
           }`,
         fragmentShader: /* glsl */ `
-          uniform float uTime, uFloor;
+          uniform float uTime, uFloor, uReveal;
           uniform vec3 uGold, uWarm, uKing;
           varying vec3 vW;
           void main() {
@@ -63,7 +64,9 @@ export function HeroAtmosphere({ tier }: { tier: Tier }) {
             line *= 1.0 - smoothstep(0.08, 0.35, max(fw.x, fw.y));
             float checker = mod(floor(p.x) + floor(p.y), 2.0);
             // Fuera del tablero real (con su marco), y desvanecido en la distancia.
-            float outside = smoothstep(4.6, 5.2, max(abs(p.x), abs(p.y)));
+            // Mientras el tablero no existe (capítulo I) el suelo es continuo: sin
+            // ese hueco no hay un borde recto que corte la escena.
+            float outside = mix(1.0, smoothstep(4.4, 5.6, max(abs(p.x), abs(p.y))), smoothstep(0.0, 0.25, uReveal));
             float far = smoothstep(30.0, 7.0, d);
             float pool = 0.35 + 0.65 * exp(-d * d / 160.0);
             // Onda que parte del rey cada pocos segundos.
@@ -216,6 +219,7 @@ export function HeroAtmosphere({ tier }: { tier: Tier }) {
     const free = 1 - THREE.MathUtils.clamp(s.kingDescend * 1.3, 0, 1);
     const build = THREE.MathUtils.smoothstep(s.kingBuild, 0.15, 0.9);
     uniforms.uFloor.value = s.intro * free * build;
+    uniforms.uReveal.value = s.reveal;
     uniforms.uBeam.value = s.intro * Math.max(free * build, s.finale * 0.8);
     uniforms.uKing.value.set(heroPosition.x, 0, heroPosition.z);
     beamRef.current.position.set(heroPosition.x, heroPosition.y - 0.95, heroPosition.z);

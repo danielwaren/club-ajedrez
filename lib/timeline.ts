@@ -26,7 +26,7 @@ export const SCROLL_LEN = STORY_LEN - 100;
    (inicio + duración − 100 vh): el texto se desvanece en su sitio en vez de
    subir pegado a la escena. */
 export const TEXT_WINDOWS = {
-  origen: [-Infinity, 85],
+  origen: [-Infinity, 55],
   tablero: [205, 312],
   movimientoIntro: [425, 485],
   comunidad: [1060, 1232],
@@ -58,6 +58,20 @@ export const CAMERA_KEYS: Array<[number, [number, number, number], [number, numb
   [1300, [-2, 5, 11], [0, 0.5, 0]],
   [1430, [0, 2.1, 5.6], [0, 0.55, 0]],
 ];
+
+/**
+ * Paradas del scroll: cada gesto (rueda, toque, tecla) lleva a la siguiente.
+ * Cada una cae donde su texto está visible y su animación ya terminó, así la
+ * transición se ve entera y el texto se puede leer con calma.
+ */
+export const STOPS = [0, 300, 455, 582, 676, 792, 870, 915, 1226, 1432];
+export const CHAPTER_STOP: Record<ChapterKey, number> = {
+  origen: 0,
+  tablero: 300,
+  movimiento: 455,
+  comunidad: 1226,
+  final: 1432,
+};
 
 /** Posiciones en las que el modo de movimiento reducido "se detiene" (composiciones fijas). */
 export const STILLS = [0, 290, 470, 600, 700, 810, 900, 1200, 1420];

@@ -24,6 +24,7 @@ import {
 } from "@/lib/chess";
 import { FLOOR_Y } from "./Board";
 import { HeroKing } from "./HeroKing";
+import { HeroArmy } from "./HeroArmy";
 
 const TYPES: PieceType[] = ["p", "r", "n", "b", "q", "k"];
 const SIDES: Side[] = ["w", "b"];
@@ -237,6 +238,7 @@ export function Pieces({ tier }: { tier: Tier }) {
   return (
     <group>
       <HeroKing geometry={geometries.k} ivory={materials.w} gold={materials.gold} />
+      <HeroArmy geometries={geometries} ivory={materials.w} gold={materials.gold} />
       {groups.map((g, i) => (
         <instancedMesh
           key={`${g.type}${g.side}`}

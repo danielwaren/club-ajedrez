@@ -28,12 +28,19 @@ export function CameraRig() {
       cam.updateProjectionMatrix();
     }
 
+    // Capítulo I: el rey se encuadra centrado en el hueco libre entre el encabezado
+    // y el texto (medido en el DOM), con un tamaño proporcional a ese hueco.
+    const heroW = 1 - Math.min(1, Math.max(0, s.heroOut));
+    const fTop = s.heroFrame.top * size.height;
+    const fBot = s.heroFrame.bottom * size.height;
+    const avail = Math.max(140, fBot - fTop);
+    const centerY = (fTop + fBot) / 2;
+
     // Desplazamiento de lente: en horizontal la escena se corre al lado opuesto del texto;
     // en vertical sube para dejar el texto abajo.
     const ox = portrait > 0 ? 0 : -s.shift * size.width;
-    // Al inicio (rey suspendido) un poco más arriba, para que no lo tape el título.
-    const lift = 0.2 + 0.07 * (1 - Math.min(1, Math.max(0, s.kingDescend)));
-    const oy = portrait > 0 ? Math.round(size.height * lift) : 0;
+    const oyStory = portrait > 0 ? size.height * 0.2 : 0;
+    const oy = Math.round(oyStory + (size.height / 2 - centerY - oyStory) * heroW);
     if (!(Math.abs(ox - tmp.ox) <= 0.5 && Math.abs(oy - tmp.oy) <= 0.5)) {
       tmp.ox = ox;
       tmp.oy = oy;
@@ -42,10 +49,17 @@ export function CameraRig() {
 
     tmp.target.set(s.target.x, s.target.y, s.target.z);
     tmp.pos.set(s.cam.x, s.cam.y, s.cam.z);
-    if (portrait > 0) {
-      tmp.dir.subVectors(tmp.pos, tmp.target).multiplyScalar(1 + Math.min(portrait, 1.4) * 0.38);
-      tmp.pos.addVectors(tmp.target, tmp.dir);
+    tmp.dir.subVectors(tmp.pos, tmp.target);
+    let dist = 1 + (portrait > 0 ? Math.min(portrait, 1.4) * 0.38 : 0);
+    if (heroW > 0) {
+      // Distancia a la que el rey (≈1,55 de alto) mide el 78 % del hueco.
+      const d = tmp.dir.length() * dist;
+      const need = (1.55 * size.height) / (2 * Math.tan(THREE.MathUtils.degToRad(fov / 2)) * avail * 0.78);
+      const ratio = Math.min(1.9, Math.max(0.75, need / d));
+      dist *= 1 + (ratio - 1) * heroW;
     }
+    tmp.dir.multiplyScalar(dist);
+    tmp.pos.addVectors(tmp.target, tmp.dir);
 
     // Paralaje: la cámara "respira" con el cursor.
     const k = s.reducedMotion ? 0 : 1;
