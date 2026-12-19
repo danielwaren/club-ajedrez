@@ -16,7 +16,9 @@ let lenis: Lenis | null = null;
    texto se lea y la animación se vea entera. Fuera del relato (las secciones
    informativas) el scroll vuelve a ser normal. */
 
-const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+/* Curva suave (seno): arranca y frena con calma y no tiene el "latigazo" central
+   de una cúbica, así las piezas y la cámara no se precipitan a mitad de camino. */
+const ease = (t: number) => (1 - Math.cos(Math.PI * t)) / 2;
 
 type Bounds = { top: number; travel: number; exit: number };
 function storyBounds(): Bounds | null {
@@ -45,7 +47,7 @@ if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
 function glide(y: number, opts: { min?: number; max?: number } = {}) {
   if (!lenis) return;
   const dist = (Math.abs(y - currentY()) / window.innerHeight) * 100;
-  const duration = Math.min(opts.max ?? 2.7, Math.max(opts.min ?? 1.15, 0.95 + dist * 0.0048));
+  const duration = Math.min(opts.max ?? 3, Math.max(opts.min ?? 1.6, 1.4 + dist * 0.0065));
   pager.busy = true;
   pager.started = performance.now();
   pager.until = pager.started + duration * 1000;
@@ -144,7 +146,7 @@ export function SmoothScroll() {
     const menuOpen = () => document.documentElement.dataset.menu === "open";
 
     lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.075,
       wheelMultiplier: 0.9,
       touchMultiplier: 1.4,
       virtualScroll: ({ deltaY, event }) => {
@@ -206,6 +208,11 @@ export function SmoothScroll() {
         return false;
       },
     });
+    if (process.env.NODE_ENV !== "production") {
+      // Atajo de depuración: salta a una posición del relato (en vh).
+      (window as unknown as { __goto: (vh: number) => void }).__goto = (vh) =>
+        lenis?.scrollTo((vh / 100) * window.innerHeight, { immediate: true, force: true });
+    }
     lenis.on("scroll", ScrollTrigger.update);
     const raf = (time: number) => lenis?.raf(time * 1000);
     gsap.ticker.add(raf);

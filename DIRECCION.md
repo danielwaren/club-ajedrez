@@ -39,17 +39,19 @@ La de un club antiguo: mesas de madera oscura, piezas de hueso, relojes de lató
 - Cabecera: el nombre «Club de Ajedrez», una fila del tablero (a–h) que un rey recorre según el avance de la página, el capítulo o sección actual, y un menú que se despliega como un tablero de 64 casillas con la lámina de cada sección.
 
 ### El rey protagonista
-Fondo del capítulo I: un tablero infinito trazado en latón que se pierde en la penumbra (con una onda que parte del rey), un resplandor cálido en el horizonte y un haz de luz cenital con polvo suspendido. Todo se apaga cuando el rey baja al tablero; el haz vuelve en el final.
+Fondo del capítulo I: un tablero infinito trazado en latón que se pierde en la penumbra (con una onda que parte del rey), un resplandor cálido en el horizonte y un haz de luz cenital con polvo suspendido. Las piezas del ejército se apoyan en sombras de contacto suaves. Todo se apaga cuando el rey baja al tablero; el haz vuelve en el final.
 
 Rey Staunton torneado con detalle (peana con molduras, fuste en cimacio, collarín, copa acampanada y cruz patada), en marfil con veta y barniz satinado, retratado con un relleno cálido y un contraluz. Se materializa de abajo arriba recorrido por una línea de luz, y solo cuando está casi completo entra el texto del capítulo I; lo rodea un halo de ocho casillas (sus ocho direcciones); gira con intención (cuarto de vuelta y pausa), sigue al cursor con un resorte y se eleva si el cursor se acerca; baja a e1 con una media vuelta y, al posarse, una onda recorre el tablero; en el final el halo vuelve a rodearlo.
 
-### Materiales 3D
-- Piezas blancas: marfil lacado (MeshPhysical, clearcoat).
-- Piezas negras: ébano laqueado, reflejo frío.
-- Acentos: anillos, cruz y mitra en oro envejecido metálico.
-- Tablero: mármol procedural (vetas generadas en canvas), marco de madera oscura con coordenadas grabadas en oro.
-- Suelo: espejo negro difuso (solo en equipos potentes).
-- Iluminación: entorno de estudio con *Lightformers* (sin archivos HDR externos), foco cenital con sombras, contraluz frío y una luz dorada que sigue al cursor.
+### Modelos y materiales 3D
+- **Piezas Staunton modeladas en Blender** (`blender/piezas.py`): seis modelos torneados con peana Staunton, collarines y detalles reales (cruz patada, corona con perlas, mitra con corte, almenas). El caballo es una cabeza anatómica esculpida con metabolas y remallado: hocico, ollares, boca, ojos, orejas con hueco, cuello y crin con mechones tallados. Base en y=0, misma escala que el tablero (casilla = 1). Exportados a `public/models/chess/*.glb` con compresión Draco, en dos niveles: completo (≈12–37 mil triángulos) y `-lite` (≈4–9 mil). Cada GLB trae el cuerpo y un fieltro verde en la base. Si los GLB no cargan, la escena usa las piezas procedurales de `lib/pieces-geometry.ts`.
+- Marfil envejecido: cálido, veta y microimperfecciones (mapa de rugosidad y relieve), barniz satinado (clearcoat 0,42) y un leve terciopelo.
+- Ébano: casi negro con veta, laca pulida (clearcoat 0,85).
+- **Tablero**: mármol Carrara y Nero Marquina calculado en GLSL y horneado una sola vez en la GPU (`boardMaterials.ts`): vetas con ruido fBm deformado, cada casilla es una losa distinta, rugosidad variable y juntas. Marco de nogal barnizado con moldura perfilada (bisel, filete, gola y junquillo) e ingletes en las esquinas; coordenadas grabadas en la franja plana.
+- **Ambiente** (`blender/ambiente.py`, `ClubRoom.tsx`): reloj de ajedrez de nogal y latón, dos lámparas de biblioteca que se encienden en el capítulo IV y una biblioteca al fondo (lomos de cuero instanciados), desenfocada por niebla y profundidad de campo. Todo aparece cuando el tablero emerge: el capítulo I sigue en penumbra.
+- Suelo/mesa: espejo oscuro y cálido (solo en equipos potentes).
+- **Iluminación por escenas** (`Lights.tsx`): I misterio (foco estrecho, relleno mínimo, contraluz); II cenital amplio que descubre el tablero; III más contraste con luz lateral rasante y contraluz; IV las lámparas cálidas; V retrato de producto (key suave, contraluz limpio, softboxes). Entorno con *Lightformers*, sin HDR externos.
+- **Postproceso** sobrio: bloom 0,32 solo sobre brillos reales, profundidad de campo, viñeta suave, grano casi invisible (0,05) y tonemapping AgX.
 
 ## 2. Narrativa (scroll)
 
@@ -58,8 +60,8 @@ El relato avanza por escenas: cada gesto (rueda, trackpad, toque o tecla) lleva 
 | Capítulo | Escena | Texto |
 |---|---|---|
 | I · El origen | Composición centrada: el rey se materializa en el hueco entre la cabecera y el texto (CameraRig lo encuadra midiendo el DOM), luego entra el texto y, mientras tanto, el ejército blanco se levanta detrás en su formación de salida, con la casilla del rey vacía. Al primer scroll el ejército se deshace y el tablero sube desde el suelo. | "Todo comienza con un movimiento." |
-| II · El tablero | El rey desciende a e1; las 31 piezas restantes caen desde la oscuridad a sus casillas en ola. | "64 casillas. 32 piezas. Infinitas posibilidades." |
-| III · Cada movimiento cuenta | Partida real, jugada a jugada con el scroll: caballo en L, alfil en diagonal, torre en línea recta (enroque y Te1), la dama gira y forma batería con el alfil contra f7; el rey al centro de la escena. Las casillas recorridas se iluminan en oro. | "No se trata solamente de mover piezas…" |
+| II · El tablero | El rey desciende a e1; las 31 piezas restantes bajan desde la penumbra y se posan en sus casillas en ola, sin giros ni rebotes. | "64 casillas. 32 piezas. Infinitas posibilidades." |
+| III · Cada movimiento cuenta | Siciliana Najdorf real, jugada a jugada con el scroll: 1.e4 c5 2.Cf3 d6 3.d4 cxd4 4.Cxd4 Cf6 5.Cc3 a6 6.Ae2 e5 7.Cb3 Ae7 8.O-O O-O. Las piezas recorren físicamente sus casillas (el caballo dibuja la L); en cada captura la pieza tomada se eleva con calma y se posa junto al tablero antes de que llegue la atacante. Tras 5...a6 se ilumina b5, la casilla que el peón controla. Cada media jugada tiene su tramo de scroll y el relato se detiene tras cada jugada completa (y tras la recaptura 4.Cxd4), con la posición quieta y la notación al día (`MOVE_PAUSES` en `lib/timeline.ts`). Legalidad comprobada con `npm run validar:partida`. A la izquierda del capítulo I, la ficha del club (año, socios, torneos, maestros) equilibra el riel de capítulos. | "No se trata solamente de mover piezas…" |
 | IV · La comunidad | Las piezas abandonan el combate y forman un círculo alrededor del tablero, blancas y negras alternadas. Luz cálida. | "Un tablero nos reúne. Una pasión nos conecta." |
 | V · Tu próximo movimiento | El rey queda solo en el centro; la cámara se acerca y el tablero se ilumina. | "Tu próxima jugada comienza aquí." |
 
@@ -83,7 +85,13 @@ components/
                         Experience (Canvas), Board, Pieces (instanciadas), Lights, CameraRig, Effects
 lib/
   content.ts            todo el contenido del club (editar aquí)
-  chess.ts              casillas, posición inicial, partida, rutas de movimiento
+  chess.ts              casillas, posición inicial, partida (con capturas), rutas de movimiento
+scripts/
+  validar-partida.mts   comprueba la legalidad de la partida (npm run validar:partida)
+blender/
+  piezas.py             piezas Staunton → public/models/chess/*.glb (Draco)
+  ambiente.py           reloj y lámpara → public/models/env/*.glb
+  escaque.py            las ocho láminas de las secciones
   pieces-geometry.ts    perfiles torneados + caballo extruido, fusionados por tipo
   scene-state.ts        estado mutable compartido: GSAP escribe, Three lee
   timeline.ts           duración de cada capítulo (en vh) — fuente única para CSS y GSAP
@@ -97,8 +105,8 @@ El HTML no depende del 3D: si WebGL falla, el sitio entero sigue funcionando sob
 ### Rendimiento
 - Canvas cargado de forma diferida (`next/dynamic`, sin SSR) después del primer pintado.
 - **Instancias**: una `InstancedMesh` por tipo y color (16 peones = 1 llamada de dibujo; 32 piezas ≈ 18 llamadas).
-- Sin texturas descargadas: mármol y madera se generan en canvas (1024 px en móvil, 2048 en escritorio).
-- Dos niveles de calidad: polígonos de torno (64/28 segmentos), sombras, espejo, postproceso (bloom, viñeta, grano, desenfoque) solo en nivel alto; `PerformanceMonitor` baja la resolución si caen los FPS.
+- Sin texturas descargadas: el mármol se hornea en la GPU y la madera se dibuja en canvas (1024 px en el nivel optimizado, 2048 en el cinematográfico). Modelos GLB con Draco (decodificador servido desde `/draco`), precargados y bajo `Suspense`.
+- Dos niveles de calidad (referencia del optimizado: Intel Iris Plus): el cinematográfico usa los GLB completos, materiales físicos con clearcoat, sombras de 2048, espejo y postproceso; el optimizado usa los GLB `-lite`, materiales estándar, sombras de 1024, menos estantes y sin espejo ni postproceso. `PerformanceMonitor` baja la resolución y, si no basta, el nivel. Se puede forzar con `?calidad=alta|baja`.
 - El render se detiene cuando la historia sale de pantalla o la pestaña se oculta.
 - `prefers-reduced-motion`: sin scroll suave, sin parallax ni giros; la escena salta entre composiciones fijas por capítulo.
 

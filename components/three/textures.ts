@@ -130,15 +130,16 @@ export function marbleBoardTexture(size: number, maxAnisotropy: number) {
 
 function woodGrain(ctx: CanvasRenderingContext2D, w: number, h: number, rand: () => number, horizontal: boolean) {
   const g = ctx.createLinearGradient(0, 0, w, h);
-  g.addColorStop(0, "#2a1b12");
-  g.addColorStop(0.5, "#1f140d");
-  g.addColorStop(1, "#28190f");
+  // Nogal: castaño cálido, oscurecido por el barniz.
+  g.addColorStop(0, "#3a2416");
+  g.addColorStop(0.5, "#2c1b10");
+  g.addColorStop(1, "#352013");
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, w, h);
   const lines = 260;
   for (let i = 0; i < lines; i++) {
     const p = rand();
-    ctx.strokeStyle = rand() > 0.5 ? "rgba(70,45,28,0.35)" : "rgba(10,6,4,0.4)";
+    ctx.strokeStyle = rand() > 0.5 ? "rgba(98,64,38,0.32)" : "rgba(14,8,5,0.42)";
     ctx.lineWidth = 0.5 + rand() * 2.2;
     ctx.beginPath();
     const amp = 2 + rand() * 6;
@@ -198,10 +199,53 @@ export function frameTopTexture(size: number, boardSize: number, frameSize: numb
 
 export function frameSideTexture(maxAnisotropy: number) {
   const c = document.createElement("canvas");
-  c.width = 1024;
-  c.height = 64;
+  c.width = 2048;
+  c.height = 256;
   const ctx = c.getContext("2d")!;
-  woodGrain(ctx, 1024, 64, rng(3), true);
+  woodGrain(ctx, 2048, 256, rng(3), true);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+/**
+ * Coordenadas a–h / 1–8 grabadas en la franja plana del marco: solo el texto,
+ * con un borde oscuro desplazado que simula el surco del grabado.
+ * `span` es el lado del cuadrado que cubre la textura (unidades de mundo) y
+ * `center` la distancia del centro del texto al borde de las casillas.
+ */
+export function coordTexture(size: number, boardSize: number, span: number, center: number, maxAnisotropy: number, fontFamily: string) {
+  const c = document.createElement("canvas");
+  c.width = c.height = size;
+  const ctx = c.getContext("2d")!;
+  const unit = size / span;
+  const inner = ((span - boardSize) / 2) * unit;
+  const off = inner - center * unit;
+  ctx.font = `italic ${Math.round(unit * 0.21)}px ${fontFamily}`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  const files = "abcdefgh";
+  const put = (t: string, x: number, y: number, rot: number) => {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    // Surco: sombra interior arriba a la izquierda, filo de luz abajo.
+    ctx.fillStyle = "rgba(0,0,0,0.85)";
+    ctx.fillText(t, -unit * 0.006, -unit * 0.006);
+    ctx.fillStyle = "rgba(196,160,104,0.92)";
+    ctx.fillText(t, 0, 0);
+    ctx.restore();
+  };
+  for (let i = 0; i < 8; i++) {
+    const p = inner + (i + 0.5) * unit;
+    put(files[i], p, size - off, 0);
+    put(files[i], p, off, Math.PI);
+    const yRank = size - inner - (i + 0.5) * unit;
+    put(String(i + 1), off, yRank, 0);
+    put(String(i + 1), size - off, yRank, Math.PI);
+  }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;

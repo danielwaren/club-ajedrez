@@ -20,8 +20,8 @@ export const sceneState = {
   kingDescend: 0,
   /** Avance de la partida, en medias jugadas (0 → 13). */
   moves: 0,
-  /** Brillo de la batería dama + alfil. */
-  queenGlow: 0,
+  /** Brillo de la idea de la Najdorf (a6 controla b5). */
+  ideaGlow: 0,
   /** Foco narrativo sobre el rey (capítulo III). */
   kingFocus: 0,
   /** Las piezas forman el círculo alrededor del tablero. */

@@ -11,7 +11,7 @@ import { sceneState } from "@/lib/scene-state";
  */
 export function CameraRig() {
   const tmp = useMemo(
-    () => ({ pos: new THREE.Vector3(), target: new THREE.Vector3(), dir: new THREE.Vector3(), par: new THREE.Vector2(), ox: NaN, oy: NaN }),
+    () => ({ pos: new THREE.Vector3(), target: new THREE.Vector3(), sPos: new THREE.Vector3(), sTarget: new THREE.Vector3(), init: false, dir: new THREE.Vector3(), par: new THREE.Vector2(), ox: NaN, oy: NaN }),
     [],
   );
 
@@ -68,8 +68,19 @@ export function CameraRig() {
     tmp.pos.x += tmp.par.x * 0.45;
     tmp.pos.y += tmp.par.y * 0.25;
 
-    cam.position.copy(tmp.pos);
-    cam.lookAt(tmp.target);
+    // Amortiguación: la cámara persigue su posición ideal con suavidad, así los
+    // cambios de dirección entre cuadros clave no se notan como tirones.
+    if (!tmp.init || s.reducedMotion) {
+      tmp.sPos.copy(tmp.pos);
+      tmp.sTarget.copy(tmp.target);
+      tmp.init = true;
+    } else {
+      const a = 1 - Math.exp(-Math.min(delta, 0.1) * 6);
+      tmp.sPos.lerp(tmp.pos, a);
+      tmp.sTarget.lerp(tmp.target, a);
+    }
+    cam.position.copy(tmp.sPos);
+    cam.lookAt(tmp.sTarget);
   });
 
   return null;

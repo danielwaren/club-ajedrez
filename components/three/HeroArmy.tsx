@@ -33,11 +33,11 @@ type Soldier = {
 export function HeroArmy({
   geometries,
   ivory,
-  gold,
+  accent,
 }: {
   geometries: Record<PieceType, PieceGeometry>;
   ivory: THREE.MeshStandardMaterial;
-  gold: THREE.MeshStandardMaterial;
+  accent: THREE.MeshStandardMaterial;
 }) {
   const heights = useMemo(() => {
     const out = {} as Record<PieceType, number>;
@@ -58,6 +58,7 @@ export function HeroArmy({
       const z = (row === 0 ? -2.5 : -4.0) + x * x * 0.07;
       let rotY = Math.atan2(-x, 6) * 0.6;
       if (type === "n") rotY += -Math.PI / 2 + (x < 0 ? -0.35 : 0.35);
+      if (type === "b") rotY += -Math.PI / 2;
       list.push({
         type,
         x,
@@ -77,9 +78,9 @@ export function HeroArmy({
     () =>
       soldiers.map((s) => ({
         body: withBuild(ivory.clone(), s.uniforms),
-        accent: geometries[s.type].accent ? withBuild(gold.clone(), s.uniforms) : null,
+        accent: geometries[s.type].accent ? withBuild(accent.clone(), s.uniforms) : null,
       })),
-    [soldiers, ivory, gold, geometries],
+    [soldiers, ivory, accent, geometries],
   );
   useEffect(
     () => () =>
@@ -91,23 +92,33 @@ export function HeroArmy({
   );
 
   // Casilla de luz bajo cada pieza: las asienta en el vacío.
+  // Sombra de contacto bajo cada pieza (antes, un marco dorado: demasiado oro).
   const marks = useMemo(() => {
-    const g = new THREE.RingGeometry(0.36, 0.385, 4, 1);
-    g.rotateZ(Math.PI / 4);
+    const g = new THREE.CircleGeometry(0.5, 32);
     g.rotateX(-Math.PI / 2);
+    const c = document.createElement("canvas");
+    c.width = c.height = 64;
+    const ctx = c.getContext("2d")!;
+    const grad = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+    grad.addColorStop(0, "rgba(255,255,255,1)");
+    grad.addColorStop(0.45, "rgba(255,255,255,0.55)");
+    grad.addColorStop(1, "rgba(255,255,255,0)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 64, 64);
+    const alpha = new THREE.CanvasTexture(c);
     const m = new THREE.MeshBasicMaterial({
-      color: "#e9b96a",
+      color: "#000000",
+      alphaMap: alpha,
       transparent: true,
       opacity: 0.55,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
-      toneMapped: false,
     });
     return { g, m };
   }, []);
   useEffect(
     () => () => {
       marks.g.dispose();
+      marks.m.alphaMap?.dispose();
       marks.m.dispose();
     },
     [marks],
@@ -149,7 +160,7 @@ export function HeroArmy({
       markMesh.current.setMatrixAt(i, tmp.m);
     });
     markMesh.current.instanceMatrix.needsUpdate = true;
-    marks.m.opacity = 0.5 * (1 - easeInOut(clamp01(out * 1.6)));
+    marks.m.opacity = 0.6 * (1 - easeInOut(clamp01(out * 1.6)));
   });
 
   return (

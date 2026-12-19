@@ -85,19 +85,19 @@ export function withBuild<T extends THREE.MeshStandardMaterial>(material: T, uni
 export function HeroKing({
   geometry,
   ivory,
-  gold,
+  felt,
 }: {
   geometry: PieceGeometry;
   ivory: THREE.MeshStandardMaterial;
-  gold: THREE.MeshStandardMaterial;
+  felt: THREE.MeshStandardMaterial;
 }) {
   const uniforms = useMemo<Uniforms>(
     () => ({ uBuild: { value: 0 }, uEdge: { value: EDGE.clone() }, uH: { value: KING_H }, uGlow: { value: 7 } }),
     [],
   );
   const mats = useMemo(
-    () => ({ body: withBuild(ivory.clone(), uniforms), accent: withBuild(gold.clone(), uniforms) }),
-    [ivory, gold, uniforms],
+    () => ({ body: withBuild(ivory.clone(), uniforms), accent: withBuild(felt.clone(), uniforms) }),
+    [ivory, felt, uniforms],
   );
   useEffect(
     () => () => {
@@ -112,7 +112,8 @@ export function HeroKing({
     g.rotateZ(Math.PI / 4);
     g.rotateX(-Math.PI / 2);
     const m = new THREE.MeshBasicMaterial({
-      color: "#f2c97c",
+      // Latón apagado: el halo acompaña, no compite con la pieza.
+      color: "#c9ad7e",
       transparent: true,
       opacity: 0,
       blending: THREE.AdditiveBlending,
@@ -238,7 +239,7 @@ export function HeroKing({
     const hm = haloMesh.current;
     const idleHalo = free * smooth(0.55, 1, build) * (1 - g);
     const finHalo = s.finale;
-    halo.m.opacity = Math.max(idleHalo * (0.55 + st.near * 0.45), finHalo * 0.75);
+    halo.m.opacity = Math.max(idleHalo * (0.2 + st.near * 0.25), finHalo * 0.4);
     hm.visible = halo.m.opacity > 0.005;
     if (hm.visible) {
       const spin = t * (0.18 + st.near * 0.5) * motion;

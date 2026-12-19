@@ -5,10 +5,10 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { Tier } from "@/lib/quality";
 import { sceneState } from "@/lib/scene-state";
-import { buildPieceGeometries } from "@/lib/pieces-geometry";
+import { buildPieceGeometries, type PieceGeometry } from "@/lib/pieces-geometry";
+import { usePieceModels } from "./pieceModels";
 import { grainTextures } from "./textures";
 import {
-  FINAL_SQUARE,
   HERO_ID,
   PIECES,
   RING_ORDER,
@@ -40,7 +40,14 @@ const shortestAngle = (a: number, b: number, t: number) => {
   return a + d * t;
 };
 
-export function Pieces({ tier }: { tier: Tier }) {
+/** Piezas con los modelos Staunton de Blender (GLB). Suspende mientras cargan. */
+export function ModelPieces({ tier }: { tier: Tier }) {
+  const geometries = usePieceModels(tier);
+  return <Pieces tier={tier} geometries={geometries} />;
+}
+
+/** Respaldo: geometría procedural, si los modelos no se pueden descargar. */
+export function ProceduralPieces({ tier }: { tier: Tier }) {
   const geometries = useMemo(() => buildPieceGeometries(tier), [tier]);
   useEffect(
     () => () => {
@@ -51,6 +58,10 @@ export function Pieces({ tier }: { tier: Tier }) {
     },
     [geometries],
   );
+  return <Pieces tier={tier} geometries={geometries} />;
+}
+
+export function Pieces({ tier, geometries }: { tier: Tier; geometries: Record<PieceType, PieceGeometry> }) {
 
   const gl = useThree((st) => st.gl);
   const materials = useMemo(() => {
@@ -58,48 +69,52 @@ export function Pieces({ tier }: { tier: Tier }) {
     const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
     const iv = grainTextures("ivory", aniso);
     const eb = grainTextures("ebony", aniso);
-    // Marfil: base mate con veta, barniz satinado encima y un brillo aterciopelado.
+    // Marfil envejecido: veta cálida, barniz satinado (no espejo) y un leve terciopelo.
     const ivory = physical
       ? new THREE.MeshPhysicalMaterial({
-          color: "#fffaf0",
+          color: "#f6ead2",
           map: iv.map,
-          roughness: 0.42,
+          roughness: 0.4,
           roughnessMap: iv.roughMap,
           bumpMap: iv.roughMap,
-          bumpScale: 0.35,
-          clearcoat: 0.55,
-          clearcoatRoughness: 0.22,
-          sheen: 0.35,
-          sheenRoughness: 0.6,
-          sheenColor: new THREE.Color("#fff1d6"),
-          specularIntensity: 0.6,
+          bumpScale: 0.28,
+          clearcoat: 0.42,
+          clearcoatRoughness: 0.3,
+          sheen: 0.22,
+          sheenRoughness: 0.7,
+          sheenColor: new THREE.Color("#f3dfbd"),
+          specularIntensity: 0.5,
         })
-      : new THREE.MeshStandardMaterial({ color: "#fffaf0", map: iv.map, roughness: 0.4, roughnessMap: iv.roughMap });
+      : new THREE.MeshStandardMaterial({ color: "#f6ead2", map: iv.map, roughness: 0.42, roughnessMap: iv.roughMap });
     const ebony = physical
       ? new THREE.MeshPhysicalMaterial({
           color: "#ffffff",
           map: eb.map,
-          roughness: 0.34,
+          roughness: 0.36,
           roughnessMap: eb.roughMap,
           bumpMap: eb.roughMap,
           bumpScale: 0.3,
-          clearcoat: 1,
-          clearcoatRoughness: 0.1,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.16,
+          specularIntensity: 0.55,
         })
       : new THREE.MeshStandardMaterial({ color: "#ffffff", map: eb.map, roughness: 0.3, roughnessMap: eb.roughMap, metalness: 0.05 });
-    const gold = new THREE.MeshStandardMaterial({ color: "#b8955a", metalness: 1, roughness: 0.3 });
-    return { w: ivory, b: ebony, gold, textures: [iv.map, iv.roughMap, eb.map, eb.roughMap] };
+    // Fieltro verde de billar bajo la peana: un filo apenas visible, como en los juegos de club.
+    const felt = physical
+      ? new THREE.MeshPhysicalMaterial({ color: "#16271d", roughness: 1, sheen: 1, sheenRoughness: 0.8, sheenColor: new THREE.Color("#3d5c47") })
+      : new THREE.MeshStandardMaterial({ color: "#16271d", roughness: 1 });
+    return { w: ivory, b: ebony, felt, textures: [iv.map, iv.roughMap, eb.map, eb.roughMap] };
   }, [tier, gl]);
   useEffect(
     () => () => {
-      [materials.w, materials.b, materials.gold].forEach((m) => m.dispose());
+      [materials.w, materials.b, materials.felt].forEach((m) => m.dispose());
       materials.textures.forEach((t) => t.dispose());
     },
     [materials],
   );
 
   /* Agrupa las piezas: una malla instanciada por tipo y color,
-     y una malla de acentos dorados por tipo. */
+     y una malla de fieltro por tipo. */
   const { groups, accentCounts, slots } = useMemo(() => {
     const groups: { type: PieceType; side: Side; count: number }[] = [];
     const accentCounts: Record<PieceType, number> = { p: 0, r: 0, n: 0, b: 0, q: 0, k: 0 };
@@ -165,8 +180,8 @@ export function Pieces({ tier }: { tier: Tier }) {
       const { piece } = slot;
       const pose = gamePose(piece.id, piece.home, s.moves, tmp.pose);
       let { x, y, z, rotY } = pose;
-      // Los caballos miran al rival.
-      let baseRot = piece.type === "n" ? (piece.side === "w" ? Math.PI / 2 : -Math.PI / 2) : 0;
+      // Caballos y alfiles (hocico y corte de la mitra, hacia +X en el modelo) miran al rival.
+      let baseRot = piece.type === "n" || piece.type === "b" ? (piece.side === "w" ? Math.PI / 2 : -Math.PI / 2) : 0;
       if (piece.type === "n") baseRot += piece.side === "w" ? -0.35 : 0.35;
       rotY += baseRot;
       let tiltX = 0;
@@ -177,12 +192,13 @@ export function Pieces({ tier }: { tier: Tier }) {
         // El rey protagonista lo dibuja HeroKing; aquí su instancia queda oculta.
         scale = 0;
       } else {
-        // Capítulo II: caída desde la oscuridad hasta su casilla.
+        // Capítulo II: cada pieza baja desde la penumbra y se posa con peso,
+        // sin giros ni rebotes (una mano que coloca el juego).
         const a = clamp01((s.assemble - slot.delay) / 0.4);
         const ea = easeOut(a);
         scale = a > 0.0005 ? 1 : 0;
-        y += (1 - ea) * (5.5 + slot.seed * 2.5);
-        rotY += (1 - ea) * (1.4 + slot.seed);
+        y += (1 - ea) * (1.6 + slot.seed * 0.9);
+        rotY += (1 - ea) * (slot.seed - 0.5) * 0.4;
 
         // Capítulo IV: forman el círculo de la comunidad.
         if (s.gather > 0) {
@@ -191,10 +207,10 @@ export function Pieces({ tier }: { tier: Tier }) {
             const angle = (slot.ring / RING_ORDER.length) * Math.PI * 2 + Math.PI / 2;
             const rx = Math.cos(angle) * RING_RADIUS;
             const rz = Math.sin(angle) * RING_RADIUS;
-            const [fx, fz] = sq(FINAL_SQUARE[piece.id]);
-            x = fx + (rx - fx) * g;
-            z = fz + (rz - fz) * g;
-            y = FLOOR_Y * g + Math.sin(Math.PI * g) * 1.6;
+            // Parten de donde terminó la partida (las capturadas, desde la mesa).
+            x += (rx - x) * g;
+            z += (rz - z) * g;
+            y += (FLOOR_Y - y) * g + Math.sin(Math.PI * g) * 1.6;
             // La parte "frontal" (+X local) mira al centro.
             const face = Math.atan2(rz, -rx);
             rotY = shortestAngle(rotY, face, g);
@@ -237,8 +253,8 @@ export function Pieces({ tier }: { tier: Tier }) {
 
   return (
     <group>
-      <HeroKing geometry={geometries.k} ivory={materials.w} gold={materials.gold} />
-      <HeroArmy geometries={geometries} ivory={materials.w} gold={materials.gold} />
+      <HeroKing geometry={geometries.k} ivory={materials.w} felt={materials.felt} />
+      <HeroArmy geometries={geometries} ivory={materials.w} accent={materials.felt} />
       {groups.map((g, i) => (
         <instancedMesh
           key={`${g.type}${g.side}`}
@@ -258,7 +274,7 @@ export function Pieces({ tier }: { tier: Tier }) {
             ref={(el) => {
               accentRefs.current[type] = el;
             }}
-            args={[geometries[type].accent!, materials.gold, accentCounts[type]]}
+            args={[geometries[type].accent!, materials.felt, accentCounts[type]]}
             castShadow
             frustumCulled={false}
           />

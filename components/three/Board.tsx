@@ -1,13 +1,14 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { MeshReflectorMaterial } from "@react-three/drei";
 import * as THREE from "three";
 import type { Tier } from "@/lib/quality";
 import { sceneState } from "@/lib/scene-state";
-import { BATTERY, GAME, QUEEN_REACH, clamp01, knightPath, linePath, sq } from "@/lib/chess";
-import { frameSideTexture, frameTopTexture, glowTexture, marbleBoardTexture } from "./textures";
+import { GAME, IDEA_PAWN, IDEA_SQUARES, clamp01, knightPath, linePath, sq } from "@/lib/chess";
+import { coordTexture, frameSideTexture, glowTexture } from "./textures";
+import { COORD_BAND, bakeMarble, frameGeometry } from "./boardMaterials";
 
 export const BOARD = 8;
 export const FRAME = 9.2;
@@ -29,14 +30,37 @@ export function Board({ tier }: { tier: Tier }) {
   const gl = useThree((s) => s.gl);
   const aniso = Math.min(8, gl.capabilities.getMaxAnisotropy());
 
-  const { marble, frameTop, frameSide, glow } = useMemo(
-    () => ({
-      marble: marbleBoardTexture(tier === "high" ? 2048 : 1024, aniso),
-      frameTop: frameTopTexture(tier === "high" ? 2048 : 1024, BOARD, FRAME, aniso, displayFont()),
+  // Franja de coordenadas: el centro del texto queda a mitad de la franja plana.
+  const coordCenter = (COORD_BAND[0] + COORD_BAND[1]) / 2;
+  const coordSpan = BOARD + 2 * (COORD_BAND[1] + 0.07);
+  const { marble, coords, frameSide, glow, frameGeo, bandGeo } = useMemo(() => {
+    const band = new THREE.Shape();
+    const o = BOARD / 2 + COORD_BAND[1];
+    const i = BOARD / 2 + COORD_BAND[0];
+    band.moveTo(-o, -o).lineTo(o, -o).lineTo(o, o).lineTo(-o, o).lineTo(-o, -o);
+    const hole = new THREE.Path();
+    hole.moveTo(-i, -i).lineTo(-i, i).lineTo(i, i).lineTo(i, -i).lineTo(-i, -i);
+    band.holes.push(hole);
+    const bandGeo = new THREE.ShapeGeometry(band);
+    const p = bandGeo.attributes.position;
+    const uv = bandGeo.attributes.uv;
+    for (let k = 0; k < p.count; k++) uv.setXY(k, p.getX(k) / coordSpan + 0.5, p.getY(k) / coordSpan + 0.5);
+    return {
+      marble: bakeMarble(gl, tier === "high" ? 2048 : 1024),
+      coords: coordTexture(tier === "high" ? 2048 : 1024, BOARD, coordSpan, coordCenter, aniso, displayFont()),
       frameSide: frameSideTexture(aniso),
       glow: glowTexture(),
-    }),
-    [tier, aniso],
+      frameGeo: frameGeometry(BOARD / 2),
+      bandGeo,
+    };
+  }, [tier, aniso, gl, coordSpan, coordCenter]);
+  useEffect(
+    () => () => {
+      [coords, frameSide, glow].forEach((t) => t.dispose());
+      frameGeo.dispose();
+      bandGeo.dispose();
+    },
+    [marble, coords, frameSide, glow, frameGeo, bandGeo],
   );
 
   /* Material del mármol con dos uniformes propios:
@@ -44,12 +68,14 @@ export function Board({ tier }: { tier: Tier }) {
      uLight: iluminación final del capítulo V. */
   const uniforms = useMemo(() => ({ uReveal: { value: 0 }, uLight: { value: 0 } }), []);
   const boardMaterial = useMemo(() => {
+    // Mármol pulido: el brillo lo da la rugosidad horneada (vetas algo más mates).
     const m = new THREE.MeshPhysicalMaterial({
-      map: marble,
-      roughness: 0.2,
+      map: marble.map,
+      roughness: 1,
+      roughnessMap: marble.roughMap,
       metalness: 0,
-      clearcoat: tier === "high" ? 1 : 0,
-      clearcoatRoughness: 0.12,
+      clearcoat: tier === "high" ? 0.6 : 0,
+      clearcoatRoughness: 0.08,
     });
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uReveal = uniforms.uReveal;
@@ -74,20 +100,42 @@ export function Board({ tier }: { tier: Tier }) {
     return m;
   }, [marble, tier, uniforms]);
 
-  const frameMaterials = useMemo(() => {
-    const side = new THREE.MeshStandardMaterial({ map: frameSide, roughness: 0.55, metalness: 0.05 });
-    const top = new THREE.MeshPhysicalMaterial({
-      map: frameTop,
-      roughness: 0.35,
-      clearcoat: tier === "high" ? 0.8 : 0,
-      clearcoatRoughness: 0.25,
-    });
-    return [side, side, top, side, side, side];
-  }, [frameSide, frameTop, tier]);
-
-  const gold = useMemo(
-    () => new THREE.MeshStandardMaterial({ color: "#b8955a", metalness: 1, roughness: 0.3 }),
-    [],
+  // Nogal barnizado: veta longitudinal y laca satinada.
+  const walnut = useMemo(
+    () =>
+      tier === "high"
+        ? new THREE.MeshPhysicalMaterial({
+            map: frameSide,
+            roughness: 0.48,
+            bumpMap: frameSide,
+            bumpScale: 0.6,
+            clearcoat: 0.7,
+            clearcoatRoughness: 0.22,
+          })
+        : new THREE.MeshStandardMaterial({ map: frameSide, roughness: 0.45 }),
+    [frameSide, tier],
+  );
+  const coordMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: coords,
+        transparent: true,
+        alphaTest: 0.05,
+        roughness: 0.4,
+        metalness: 0.5,
+        depthWrite: false,
+        polygonOffset: true,
+        polygonOffsetFactor: -2,
+      }),
+    [coords],
+  );
+  useEffect(
+    () => () => {
+      boardMaterial.dispose();
+      walnut.dispose();
+      coordMaterial.dispose();
+    },
+    [boardMaterial, walnut, coordMaterial],
   );
 
   /* Casillas iluminadas: 64 instancias con mezcla aditiva. */
@@ -173,11 +221,10 @@ export function Board({ tier }: { tier: Tier }) {
       add(prev.to, 0.5 * (1 - Math.min(1, f * 2)) * (idx === GAME.length ? 0 : 1));
     }
 
-    // La dama y su batería contra f7.
-    if (s.queenGlow > 0) {
-      QUEEN_REACH.forEach((n) => add(n, 0.4 * s.queenGlow));
-      BATTERY.forEach((n, i) => add(n, s.queenGlow * (0.75 + i * 0.08)));
-      add("b3", s.queenGlow);
+    // La idea de la Najdorf: el peón de a6 y la casilla b5 que controla.
+    if (s.ideaGlow > 0) {
+      add(IDEA_PAWN, s.ideaGlow * 0.8);
+      IDEA_SQUARES.forEach((n) => add(n, s.ideaGlow));
     }
     if (s.kingFocus > 0) add("g1", s.kingFocus);
 
@@ -211,8 +258,6 @@ export function Board({ tier }: { tier: Tier }) {
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
   });
 
-  const inlay = BOARD + 0.09;
-
   return (
     <group>
       {/* El tablero completo: sube desde el suelo al aparecer. */}
@@ -223,24 +268,10 @@ export function Board({ tier }: { tier: Tier }) {
         </mesh>
 
         <group ref={frameGroup}>
-          {/* Marco de madera */}
-          <mesh position-y={-FRAME_H / 2} receiveShadow castShadow material={frameMaterials}>
-            <boxGeometry args={[FRAME, FRAME_H, FRAME]} />
-          </mesh>
-          {/* Filete de oro alrededor de las casillas */}
-          {[0, 1, 2, 3].map((i) => {
-            const horizontal = i < 2;
-            const sign = i % 2 === 0 ? 1 : -1;
-            return (
-              <mesh
-                key={i}
-                material={gold}
-                position={horizontal ? [0, 0.006, (sign * inlay) / 2] : [(sign * inlay) / 2, 0.006, 0]}
-              >
-                <boxGeometry args={horizontal ? [inlay + 0.045, 0.012, 0.045] : [0.045, 0.012, inlay + 0.045]} />
-              </mesh>
-            );
-          })}
+          {/* Marco de nogal con moldura perfilada (bisel, gola y junquillo) */}
+          <mesh geometry={frameGeo} material={walnut} receiveShadow castShadow />
+          {/* Coordenadas grabadas en la franja plana */}
+          <mesh geometry={bandGeo} material={coordMaterial} rotation-x={-Math.PI / 2} position-y={0.0042} renderOrder={1} />
         </group>
 
         {/* Casillas iluminadas */}
@@ -261,12 +292,12 @@ export function Board({ tier }: { tier: Tier }) {
             mixContrast={1}
             mirror={0.6}
             depthScale={0}
-            color="#070707"
+            color="#0a0806"
             metalness={0.6}
             roughness={1}
           />
         ) : (
-          <meshStandardMaterial color="#090909" roughness={0.92} metalness={0.1} />
+          <meshStandardMaterial color="#0b0907" roughness={0.92} metalness={0.1} />
         )}
       </mesh>
     </group>

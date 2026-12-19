@@ -114,7 +114,16 @@ export function Header() {
       <header ref={header} className="site-header" data-scrolled="false" data-menu-open={open}>
         <div className="hdr-inner">
           <a href="#el-origen" className="hdr-brand" aria-label={`${site.fullName}, volver al inicio`}>
-            <span className="hdr-name">{site.name}</span>
+            {/* Sello del club: doble anillo y el rey, grabados en latón. */}
+            <svg className="hdr-seal" viewBox="0 0 40 40" aria-hidden>
+              <circle cx="20" cy="20" r="18.5" />
+              <circle cx="20" cy="20" r="15.5" />
+              <path d="M20 9.5v4M18.2 11.3h3.6M17.6 14.2c-2.2.6-2.7 3.2-.9 4.6l.6 4.4h5.4l.6-4.4c1.8-1.4 1.3-4-.9-4.6-.9-.3-1.7.1-2.4.7-.7-.6-1.5-1-2.4-.7ZM16.4 23.2h7.2M15.6 25.4c0-.8 1-1.4 4.4-1.4s4.4.6 4.4 1.4v1.3h-8.8ZM14.4 29.6c0-1.2.9-1.7 5.6-1.7s5.6.5 5.6 1.7" />
+            </svg>
+            <span className="hdr-id">
+              <span className="hdr-name">{site.name}</span>
+              <span className="hdr-tag">Desde {site.founded}</span>
+            </span>
           </a>
 
           <div className="hdr-status" aria-hidden>

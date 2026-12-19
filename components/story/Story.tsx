@@ -1,6 +1,6 @@
 import { CHAPTERS, BEATS, TEXT_WINDOWS } from "@/lib/timeline";
-import { beats, chapters, personalities, pillars } from "@/lib/content";
-import { GAME } from "@/lib/chess";
+import { beats, chapters, personalities, pillars, stats } from "@/lib/content";
+import { GAME, GAME_TEXT } from "@/lib/chess";
 import { ArrowLink } from "../ui/ArrowLink";
 import { Label, Mark } from "@/components/ui/Label";
 
@@ -11,10 +11,7 @@ const win = (w: readonly [number, number]) => ({
   "data-active": String(!Number.isFinite(w[0])),
 });
 
-const NOTATION = (() => {
-  const san = ["e4", "e5", "Cf3", "Cc6", "Ac4", "Ac5", "O-O", "Cf6", "Te1", "O-O", "c3", "d6", "Db3"];
-  return GAME.map((_, i) => ({ n: i % 2 === 0 ? `${i / 2 + 1}.` : "", san: san[i] }));
-})();
+const NOTATION = GAME.map((m, i) => ({ n: i % 2 === 0 ? `${i / 2 + 1}.` : "", san: m.san }));
 
 function Eyebrow({ index }: { index: number }) {
   const c = chapters[index];
@@ -67,6 +64,17 @@ export function Story() {
               <Mark />
               <Label>Descubrir el club</Label>
             </a>
+          </div>
+          {/* Ficha del club, en el costado izquierdo (espejo del riel de capítulos). */}
+          <div className="hero-ficha">
+            <dl className="story-block" aria-label="El club en cifras" {...win(TEXT_WINDOWS.origen)}>
+              {stats.map((st) => (
+                <div key={st.label}>
+                  <dt>{st.label}</dt>
+                  <dd>{st.value}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
           <div className="scroll-cue" aria-hidden>
             <span>Desliza</span>
@@ -138,7 +146,7 @@ export function Story() {
 
             <p
               className="score mt-8 hidden md:flex"
-              aria-label="Partida: 1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5 4.O-O Cf6 5.Te1 O-O 6.c3 d6 7.Db3"
+              aria-label={`Partida: Siciliana Najdorf. ${GAME_TEXT}`}
               data-from={470}
               data-to={932}
             >

@@ -1,13 +1,15 @@
 "use client";
 
-import { Suspense, lazy, useEffect, useState } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
 import type { Tier } from "@/lib/quality";
 import { onStoryVisible } from "@/lib/scene-state";
 import { Board } from "./Board";
-import { Pieces } from "./Pieces";
+import { ModelPieces, ProceduralPieces } from "./Pieces";
+import { preloadPieceModels } from "./pieceModels";
+import { ClubRoom, preloadClubRoom } from "./ClubRoom";
 import { Lights } from "./Lights";
 import { CameraRig } from "./CameraRig";
 import { HeroAtmosphere } from "./HeroAtmosphere";
@@ -18,13 +20,25 @@ const Effects = lazy(() => import("./Effects"));
 /** Avisa al documento cuando se dibujó el primer fotograma. */
 function ReadySignal({ onReady }: { onReady: () => void }) {
   const [done, setDone] = useState(false);
-  useFrame(() => {
+  useFrame(({ scene }) => {
+    if (process.env.NODE_ENV !== "production") (window as unknown as { __scene3d: THREE.Scene }).__scene3d = scene;
     if (!done) {
       setDone(true);
       requestAnimationFrame(onReady);
     }
   });
   return null;
+}
+
+/** Si los modelos GLB no cargan, la escena sigue con las piezas procedurales. */
+class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 export default function Experience({ tier: initialTier, onReady }: { tier: Tier; onReady: () => void }) {
@@ -35,6 +49,10 @@ export default function Experience({ tier: initialTier, onReady }: { tier: Tier;
   /* Carga escalonada: 0 = rey y luces (capítulo I), 1 = tablero y suelo, 2 = postproceso.
      Así el primer fotograma llega rápido y el resto se compila durante la entrada. */
   const [stage, setStage] = useState(0);
+  useMemo(() => {
+    preloadPieceModels(tier);
+    preloadClubRoom();
+  }, [tier]);
   const firstFrame = () => {
     onReady();
     requestAnimationFrame(() => setStage(1));
@@ -79,15 +97,35 @@ export default function Experience({ tier: initialTier, onReady }: { tier: Tier;
       <AdaptiveDpr pixelated={false} />
       <CameraRig />
       <Lights tier={tier} />
-      <Pieces tier={tier} />
+      {/* La señal de "listo" espera a las piezas: la entrada no empieza sin el rey. */}
+      <ModelBoundary
+        fallback={
+          <>
+            <ProceduralPieces tier={tier} />
+            <ReadySignal onReady={firstFrame} />
+          </>
+        }
+      >
+        <Suspense fallback={null}>
+          <ModelPieces tier={tier} />
+          <ReadySignal onReady={firstFrame} />
+        </Suspense>
+      </ModelBoundary>
       {stage >= 1 && <Board tier={tier} />}
       {stage >= 1 && <HeroAtmosphere tier={tier} />}
+      {/* El club (reloj, lámparas, biblioteca): si no carga, la escena sigue sin él. */}
+      {stage >= 1 && (
+        <ModelBoundary fallback={null}>
+          <Suspense fallback={null}>
+            <ClubRoom tier={tier} />
+          </Suspense>
+        </ModelBoundary>
+      )}
       {stage >= 2 && effects && (
         <Suspense fallback={null}>
           <Effects />
         </Suspense>
       )}
-      <ReadySignal onReady={firstFrame} />
     </Canvas>
   );
 }

@@ -33,14 +33,33 @@ export const TEXT_WINDOWS = {
   final: [1335, 1438],
 } as const;
 
-/** Jugadas comentadas del capítulo III: ventana de texto y rango de jugadas. */
-export const BEATS = [
-  { text: [485, 590], moves: [0, 4], span: [492, 580] },
-  { text: [590, 690], moves: [4, 6], span: [600, 672] },
-  { text: [690, 800], moves: [6, 10], span: [700, 790] },
-  { text: [800, 880], moves: [10, 13], span: [808, 868] },
-  { text: [880, 932], moves: [13, 13], span: [885, 928] },
-] as const;
+/**
+ * Capítulo III, pensado para una escuela: cada media jugada tiene su propio
+ * tramo de scroll y el relato se detiene tras cada jugada completa (y tras la
+ * recaptura 4.Cxd4), con la posición quieta y la notación al día.
+ */
+export const MOVE_START = 480;
+export const MOVE_STEP = 27;
+export const MOVE_LEN = 22;
+/** Tramo [inicio, fin] (vh) de la media jugada `k` (0 = 1.e4). */
+export const moveSpan = (k: number): [number, number] => [MOVE_START + MOVE_STEP * k, MOVE_START + MOVE_STEP * k + MOVE_LEN];
+/** Pausas: número de medias jugadas ya hechas al detenerse. */
+export const MOVE_PAUSES = [2, 4, 6, 7, 8, 10, 12, 14, 16];
+const pauseAt = (done: number) => moveSpan(done - 1)[1] + 2;
+
+/** Comentarios del capítulo III: rango de medias jugadas y ventana de texto. */
+const BEAT_MOVES: Array<[number, number]> = [
+  [0, 4],
+  [4, 7],
+  [7, 10],
+  [10, 14],
+  [14, 16],
+];
+export const BEATS = BEAT_MOVES.map(([m0, m1], i) => ({
+  moves: [m0, m1] as const,
+  // Visible desde que empieza su primera jugada hasta justo antes del comentario siguiente.
+  text: [i === 0 ? 486 : moveSpan(m0)[0] - 1, i === BEAT_MOVES.length - 1 ? 932 : moveSpan(m1)[0] - 1] as const,
+}));
 
 /** Cuadros clave de la cámara: [posición vh, posición cámara, objetivo]. */
 export const CAMERA_KEYS: Array<[number, [number, number, number], [number, number, number]]> = [
@@ -64,7 +83,7 @@ export const CAMERA_KEYS: Array<[number, [number, number, number], [number, numb
  * Cada una cae donde su texto está visible y su animación ya terminó, así la
  * transición se ve entera y el texto se puede leer con calma.
  */
-export const STOPS = [0, 300, 455, 582, 676, 792, 870, 915, 1226, 1432];
+export const STOPS = [0, 300, 455, ...MOVE_PAUSES.map(pauseAt), 1226, 1432];
 export const CHAPTER_STOP: Record<ChapterKey, number> = {
   origen: 0,
   tablero: 300,
@@ -74,6 +93,6 @@ export const CHAPTER_STOP: Record<ChapterKey, number> = {
 };
 
 /** Posiciones en las que el modo de movimiento reducido "se detiene" (composiciones fijas). */
-export const STILLS = [0, 290, 470, 600, 700, 810, 900, 1200, 1420];
+export const STILLS = [0, 290, 470, ...MOVE_PAUSES.map(pauseAt), 1200, 1420];
 
 export const vhToPx = (vh: number) => (vh * (typeof window === "undefined" ? 900 : window.innerHeight)) / 100;

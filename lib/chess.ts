@@ -1,6 +1,8 @@
 /**
  * Modelo de ajedrez mínimo para la coreografía: casillas, posición inicial,
- * una partida legal (Giuoco Piano) y el cálculo de la pose de cada pieza.
+ * una partida legal (Siciliana, variante Najdorf) y el cálculo de la pose de
+ * cada pieza, capturas incluidas. La legalidad se comprueba con
+ * `node scripts/validar-partida.mts`.
  */
 
 export type PieceType = "p" | "r" | "n" | "b" | "q" | "k";
@@ -33,25 +35,54 @@ export const PIECES: Piece[] = (() => {
 
 export const HERO_ID = "wke";
 
-/** Partida: 1.e4 e5 2.Cf3 Cc6 3.Ac4 Ac5 4.O-O Cf6 5.Te1 O-O 6.c3 d6 7.Db3 */
-type Move = { from: string; to: string; also?: { from: string; to: string } };
+/**
+ * Partida: Siciliana Najdorf, línea clásica con 6.Ae2.
+ * 1.e4 c5 2.Cf3 d6 3.d4 cxd4 4.Cxd4 Cf6 5.Cc3 a6 6.Ae2 e5 7.Cb3 Ae7 8.O-O O-O
+ * `san` usa la notación española (C caballo, A alfil, T torre, D dama, R rey).
+ */
+export type Move = { from: string; to: string; san: string; also?: { from: string; to: string } };
 export const GAME: Move[] = [
-  { from: "e2", to: "e4" },
-  { from: "e7", to: "e5" },
-  { from: "g1", to: "f3" },
-  { from: "b8", to: "c6" },
-  { from: "f1", to: "c4" },
-  { from: "f8", to: "c5" },
-  { from: "e1", to: "g1", also: { from: "h1", to: "f1" } },
-  { from: "g8", to: "f6" },
-  { from: "f1", to: "e1" },
-  { from: "e8", to: "g8", also: { from: "h8", to: "f8" } },
-  { from: "c2", to: "c3" },
-  { from: "d7", to: "d6" },
-  { from: "d1", to: "b3" },
+  { from: "e2", to: "e4", san: "e4" },
+  { from: "c7", to: "c5", san: "c5" },
+  { from: "g1", to: "f3", san: "Cf3" },
+  { from: "d7", to: "d6", san: "d6" },
+  { from: "d2", to: "d4", san: "d4" },
+  { from: "c5", to: "d4", san: "cxd4" },
+  { from: "f3", to: "d4", san: "Cxd4" },
+  { from: "g8", to: "f6", san: "Cf6" },
+  { from: "b1", to: "c3", san: "Cc3" },
+  { from: "a7", to: "a6", san: "a6" },
+  { from: "f1", to: "e2", san: "Ae2" },
+  { from: "e7", to: "e5", san: "e5" },
+  { from: "d4", to: "b3", san: "Cb3" },
+  { from: "f8", to: "e7", san: "Ae7" },
+  { from: "e1", to: "g1", san: "O-O", also: { from: "h1", to: "f1" } },
+  { from: "e8", to: "g8", san: "O-O", also: { from: "h8", to: "f8" } },
 ];
 
-export type Segment = { index: number; from: string; to: string; kind: "slide" | "knight" | "hop" | "spin" };
+/** Notación completa, para lectores de pantalla y textos. */
+export const GAME_TEXT = GAME.map((m, i) => (i % 2 === 0 ? `${i / 2 + 1}.${m.san}` : m.san)).join(" ");
+
+export type Segment = {
+  index: number;
+  from: string;
+  to: string;
+  kind: "slide" | "knight" | "hop" | "captured";
+  /** Solo en capturas: destino fuera del tablero [x, z]. */
+  out?: [number, number];
+};
+
+/** Altura de la mesa (base del marco) donde se dejan las piezas capturadas. */
+export const TABLE_Y = -0.36;
+
+/**
+ * Las capturadas se alinean junto al tablero, del lado de quien las capturó y
+ * empezando a la altura del centro: el camino de salida es corto.
+ */
+function captureSpot(side: Side, n: number): [number, number] {
+  // Negras capturadas por las blancas: a la derecha de las blancas, en su mitad.
+  return side === "b" ? [5.3, 0.9 + n * 0.78] : [-5.3, -0.9 - n * 0.78];
+}
 
 /** Para cada pieza, la lista de tramos que recorre durante la partida. */
 export const SEGMENTS: Record<string, Segment[]> = (() => {
@@ -59,12 +90,18 @@ export const SEGMENTS: Record<string, Segment[]> = (() => {
   PIECES.forEach((p) => where.set(p.home, p.id));
   const out: Record<string, Segment[]> = {};
   PIECES.forEach((p) => (out[p.id] = []));
+  const taken = { w: 0, b: 0 };
   const apply = (index: number, from: string, to: string, rookInCastle = false) => {
     const id = where.get(from);
     if (!id) throw new Error(`No hay pieza en ${from}`);
     const piece = PIECES.find((p) => p.id === id)!;
-    const kind: Segment["kind"] =
-      piece.type === "n" ? "knight" : rookInCastle ? "hop" : piece.type === "q" ? "spin" : "slide";
+    const victim = where.get(to);
+    if (victim) {
+      const v = PIECES.find((p) => p.id === victim)!;
+      if (v.side === piece.side) throw new Error(`${from}-${to}: captura propia`);
+      out[victim].push({ index, from: to, to: "", kind: "captured", out: captureSpot(v.side, taken[v.side]++) });
+    }
+    const kind: Segment["kind"] = piece.type === "n" ? "knight" : rookInCastle ? "hop" : "slide";
     out[id].push({ index, from, to, kind });
     where.delete(from);
     where.set(to, id);
@@ -76,13 +113,8 @@ export const SEGMENTS: Record<string, Segment[]> = (() => {
   return out;
 })();
 
-/** Casilla final de cada pieza al terminar la partida. */
-export const FINAL_SQUARE: Record<string, string> = Object.fromEntries(
-  PIECES.map((p) => {
-    const segs = SEGMENTS[p.id];
-    return [p.id, segs.length ? segs[segs.length - 1].to : p.home];
-  }),
-);
+/** Ids de las piezas capturadas durante la partida. */
+export const CAPTURED = new Set(Object.keys(SEGMENTS).filter((id) => SEGMENTS[id].some((s) => s.kind === "captured")));
 
 export const easeInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 export const easeOut = (t: number) => 1 - Math.pow(1 - t, 4);
@@ -96,9 +128,25 @@ export function gamePose(id: string, home: string, m: number, out: Pose): Pose {
   let y = 0;
   let rotY = 0;
   for (const s of SEGMENTS[id]) {
+    if (s.kind === "captured") {
+      // Se aparta antes de que llegue el atacante: se eleva con calma y se
+      // posa junto al tablero, sobre la mesa.
+      const u = easeInOut(clamp01((m - s.index - 0.04) / 0.56));
+      if (u <= 0) break;
+      const [x0, z0] = sq(s.from);
+      const [x1, z1] = s.out!;
+      // Primero sube en vertical por encima de las demás piezas; luego viaja y
+      // desciende hasta la mesa. Así nunca atraviesa otra pieza.
+      const LIFT = 1.15;
+      const rise = easeInOut(clamp01(u / 0.3));
+      const travel = easeInOut(clamp01((u - 0.3) / 0.7));
+      x = x0 + (x1 - x0) * travel;
+      z = z0 + (z1 - z0) * travel;
+      y = LIFT * rise * (1 - travel) + TABLE_Y * travel + Math.sin(Math.PI * travel) * 0.3;
+      break;
+    }
     if (m >= s.index + 1) {
       [x, z] = sq(s.to);
-      if (s.kind === "spin") rotY += Math.PI * 2;
       continue;
     }
     if (m > s.index) {
@@ -126,7 +174,6 @@ export function gamePose(id: string, home: string, m: number, out: Pose): Pose {
         z = z0 + (z1 - z0) * t;
         const dist = Math.hypot(x1 - x0, z1 - z0);
         y = Math.sin(Math.PI * t) * (s.kind === "hop" ? 0.65 : 0.05 + dist * 0.03);
-        if (s.kind === "spin") rotY += Math.PI * 2 * t;
       }
     }
     break;
@@ -173,9 +220,9 @@ export function linePath(from: string, to: string): string[] {
   return path;
 }
 
-/** Alcance real de la dama en b3 tras 7.Db3 y la batería hacia f7. */
-export const QUEEN_REACH = ["a4", "a3", "c2", "d1", "b4", "b5", "b6", "b7"];
-export const BATTERY = ["c4", "d5", "e6", "f7"];
+/** La idea de la Najdorf: 5...a6 quita la casilla b5 a caballos y alfiles blancos. */
+export const IDEA_PAWN = "a6";
+export const IDEA_SQUARES = ["b5"];
 
 /** Orden del círculo de la comunidad: blancas y negras alternadas. */
 export const RING_ORDER: string[] = (() => {

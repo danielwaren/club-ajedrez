@@ -4,7 +4,8 @@ import { useEffect } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { sceneState, setStoryVisible } from "@/lib/scene-state";
-import { BEATS, CAMERA_KEYS, CHAPTERS, CHAPTER_ORDER, SCROLL_LEN, STILLS } from "@/lib/timeline";
+import { CAMERA_KEYS, CHAPTERS, CHAPTER_ORDER, SCROLL_LEN, STILLS, moveSpan } from "@/lib/timeline";
+import { GAME } from "@/lib/chess";
 import { prefersReducedMotion } from "@/lib/quality";
 
 /**
@@ -44,16 +45,19 @@ export function StoryDirector() {
     tl.to(s, { kingDescend: 1, duration: 88, ease: "none" }, 205);
     tl.to(s, { assemble: 1, duration: 86, ease: "none" }, 210);
 
-    // III: la partida, jugada a jugada.
-    BEATS.forEach((b) => {
-      if (b.moves[1] > b.moves[0]) {
-        tl.to(s, { moves: b.moves[1], duration: b.span[1] - b.span[0], ease: "none" }, b.span[0]);
-      }
+    // III: la partida, media jugada a media jugada (cada una en su tramo).
+    GAME.forEach((_, k) => {
+      const [a, b] = moveSpan(k);
+      tl.to(s, { moves: k + 1, duration: b - a, ease: "none" }, a);
     });
-    tl.to(s, { queenGlow: 1, duration: 30, ease: "power1.out" }, 845);
-    tl.to(s, { queenGlow: 0, duration: 40, ease: "power1.in" }, 900);
-    tl.to(s, { kingFocus: 1, duration: 40, ease: "power1.out" }, 885);
-    tl.to(s, { kingFocus: 0, duration: 60, ease: "power1.in" }, 980);
+    // 5...a6: se ilumina b5, la casilla que el peón le quita a las blancas.
+    const [, a6End] = moveSpan(9);
+    tl.to(s, { ideaGlow: 1, duration: 10, ease: "power1.out" }, a6End - 2);
+    tl.to(s, { ideaGlow: 0, duration: 20, ease: "power1.in" }, a6End + 26);
+    // 8.O-O: foco sobre el rey enrocado.
+    const [castle] = moveSpan(14);
+    tl.to(s, { kingFocus: 1, duration: 30, ease: "power1.out" }, castle);
+    tl.to(s, { kingFocus: 0, duration: 50, ease: "power1.in" }, castle + 100);
 
     // IV: la comunidad.
     tl.to(s, { warm: 1, duration: 150, ease: "power1.inOut" }, CHAPTERS.comunidad.start);
@@ -125,8 +129,9 @@ export function StoryDirector() {
         trigger: "#relato",
         start: "top top",
         end: "bottom bottom",
-        // El paginador ya suaviza cada transición: casi sin retraso, texto y escena van juntos.
-        scrub: 0.12,
+        // Un poco de retardo: suaviza el arranque y la llegada de cada transición
+        // (el texto lee la misma línea de tiempo, así que sigue sincronizado).
+        scrub: 0.4,
         animation: tl,
       });
     }

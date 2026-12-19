@@ -63,31 +63,32 @@ export const personalities = [
 ];
 
 /** Las cinco jugadas comentadas del capítulo III. */
+/** Comentarios de la partida del capítulo III (Siciliana Najdorf). */
 export const beats = [
   {
+    piece: "El peón",
+    title: "Responder sin imitar.",
+    text: "1.e4 c5 2.Cf3 d6 — la Siciliana: las negras no copian a las blancas, discuten el centro desde un flanco.",
+  },
+  {
     piece: "El caballo",
-    title: "Salta en L.",
-    text: "1.e4 e5 2.Cf3 Cc6 — el caballo es la única pieza que salta. Ataca el centro desde un ángulo que el rival no siempre ve.",
+    title: "Toda captura tiene un precio.",
+    text: "3.d4 cxd4 4.Cxd4 — el centro se abre. Las negras cambian un peón de flanco por uno central; el caballo blanco ocupa d4.",
+  },
+  {
+    piece: "La Najdorf",
+    title: "Una jugada pequeña, una idea enorme.",
+    text: "4...Cf6 5.Cc3 a6 — un paso modesto que le quita b5 a las piezas blancas y prepara todo el plan negro.",
   },
   {
     piece: "El alfil",
-    title: "Cruza en diagonal.",
-    text: "3.Ac4 Ac5 — desde c4 el alfil mira directo a f7, la casilla más débil del rey negro.",
-  },
-  {
-    piece: "La torre",
-    title: "Avanza en línea recta.",
-    text: "4.O-O Cf6 5.Te1 O-O — el enroque pone al rey a salvo y despierta a la torre, que toma la columna e.",
-  },
-  {
-    piece: "La dama",
-    title: "Domina el tablero.",
-    text: "6.c3 d6 7.Db3 — dama y alfil alineados contra f7: una batería. Dos piezas, una sola idea.",
+    title: "Desarrollar antes de atacar.",
+    text: "6.Ae2 e5 7.Cb3 Ae7 — las negras ganan espacio en el centro; los alfiles salen discretos a cubrir a su rey.",
   },
   {
     piece: "El rey",
-    title: "Permanece en el centro de todo.",
-    text: "Cada plan, cada sacrificio, cada defensa existe por él. Se mueve poco; decide todo.",
+    title: "Primero, ponerlo a salvo.",
+    text: "8.O-O O-O — ambos reyes se refugian tras sus peones. Ahora empieza la verdadera partida.",
   },
 ];
 

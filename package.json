@@ -6,7 +6,8 @@
     "dev": "next dev -p 4330",
     "build": "next build",
     "start": "next start -p 4330",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "validar:partida": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/validar-partida.mts"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

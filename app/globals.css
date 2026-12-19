@@ -181,6 +181,49 @@ html.lenis body {
 .intro #el-origen .scroll-cue {
   transform: translate3d(0, 26px, 0);
 }
+/* Ficha del club en el costado izquierdo del capítulo I (solo pantallas anchas). */
+.hero-ficha {
+  position: absolute;
+  left: 2.2rem;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+  display: none;
+}
+@media (min-width: 1100px) {
+  .hero-ficha {
+    display: block;
+  }
+}
+.hero-ficha dl {
+  display: flex;
+  flex-direction: column;
+  gap: 1.6rem;
+}
+.hero-ficha dl > div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 0.4rem;
+  padding-left: 0.95rem;
+  border-left: 1px solid rgb(194 157 91 / 0.35);
+  text-shadow: 0 1px 12px rgb(0 0 0 / 0.9), 0 0 2px rgb(0 0 0 / 0.8);
+}
+.hero-ficha dt {
+  font-family: var(--font-mono);
+  font-size: 0.58rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #8a8377;
+}
+.hero-ficha dd {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  line-height: 1;
+  color: var(--color-ivory);
+}
+.hero-ficha dl > div:first-child dd {
+  color: var(--color-gold-light);
+}
 /* Bloque del capítulo I: centrado bajo el rey. */
 .hero-block .eyebrow {
   justify-content: center;
@@ -677,6 +720,52 @@ html:not([data-chapter]) .sc-bottom,
 }
 .hdr-brand:is(:hover, :focus-visible) .hdr-name {
   color: var(--color-gold-light);
+}
+.hdr-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.hdr-seal {
+  width: 2.1rem;
+  height: 2.1rem;
+  flex: none;
+  fill: none;
+  stroke: var(--color-gold);
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1), stroke 0.4s ease;
+}
+.hdr-seal circle:last-of-type {
+  stroke-width: 0.5;
+  opacity: 0.6;
+}
+.hdr-brand:is(:hover, :focus-visible) .hdr-seal {
+  stroke: var(--color-gold-light);
+  transform: rotate(-8deg);
+}
+.hdr-id {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.hdr-tag {
+  font-family: var(--font-sans, inherit);
+  font-size: 0.58rem;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--color-gold);
+  opacity: 0.8;
+  line-height: 1;
+  white-space: nowrap;
+}
+@media (max-width: 380px) {
+  .hdr-seal {
+    width: 1.8rem;
+    height: 1.8rem;
+  }
 }
 
 /* Estado: capítulo o sección actual + una fila del tablero (a–h) que el rey recorre */
