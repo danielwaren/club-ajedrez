@@ -29,8 +29,9 @@ export function ExperienceLoader() {
       revealIntro();
       return;
     }
-    // Red de seguridad: si la escena tarda demasiado, el texto no espera más.
-    const safety = window.setTimeout(revealIntro, 7000);
+    // El texto espera al rey solo un momento: en equipos lentos o sin GPU
+    // (o con mala conexión) se lee antes de que termine de cargar la escena.
+    const safety = window.setTimeout(revealIntro, 2200);
     setTier(detectTier());
     // Primero se pinta el texto (LCP); la escena llega cuando el navegador está libre.
     const idle = (window as Window & { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number })

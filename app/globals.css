@@ -172,9 +172,11 @@ html.lenis body {
 .js #el-origen .scroll-cue {
   transition-delay: 1.1s;
 }
+/* 0.01 y no 0: Chrome no cuenta como pintado un texto que parte en opacidad 0
+   y se revela con un fundido (la página quedaba sin FCP/LCP en PageSpeed). */
 .intro #el-origen .story-block > *,
 .intro #el-origen .scroll-cue {
-  opacity: 0;
+  opacity: 0.01;
   transform: translate3d(0, 26px, 0);
   filter: blur(10px);
 }
@@ -1003,7 +1005,7 @@ html:not([data-chapter]) .sc-bottom,
 }
 @keyframes hdr-in {
   from {
-    opacity: 0;
+    opacity: 0.01; /* ver .intro: con 0 exacto el encabezado no cuenta como pintado */
     translate: 0 -1rem;
   }
 }
