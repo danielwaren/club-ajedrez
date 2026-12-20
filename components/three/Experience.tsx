@@ -1,10 +1,10 @@
 "use client";
 
-import { Component, Suspense, lazy, useEffect, useMemo, useState, type ReactNode } from "react";
+import { Component, Suspense, lazy, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
 import * as THREE from "three";
-import type { Tier } from "@/lib/quality";
+import { forcedTier, type Tier } from "@/lib/quality";
 import { onStoryVisible } from "@/lib/scene-state";
 import { Board } from "./Board";
 import { ModelPieces, ProceduralPieces } from "./Pieces";
@@ -41,14 +41,26 @@ class ModelBoundary extends Component<{ fallback: ReactNode; children: ReactNode
   }
 }
 
-export default function Experience({ tier: initialTier, onReady }: { tier: Tier; onReady: () => void }) {
-  const [tier, setTier] = useState<Tier>(initialTier);
-  const [effects, setEffects] = useState(initialTier === "high");
-  const [dpr, setDpr] = useState(initialTier === "high" ? 1.75 : 1.5);
+/* Escalera de rendimiento: primero baja la resolución (solo en pantallas de alta
+   densidad), luego el postproceso pasa a una versión ligera que conserva el foco en el
+   rey y la viñeta, y solo al final se apagan los efectos y se baja la calidad. */
+const LEVEL_LITE = 1;
+const LEVEL_LOW = 2;
+/** Tiempo sin juzgar el rendimiento tras cargar o tras cada ajuste (compilación de shaders). */
+const SETTLE_MS = 3000;
+
+export default function Experience({ tier: startTier, onReady }: { tier: Tier; onReady: () => void }) {
+  // ?calidad=alta|baja fija la calidad: el monitor no la toca.
+  const [forced] = useState(() => forcedTier() !== null);
+  const [level, setLevel] = useState(0);
+  const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, startTier === "high" ? 1.75 : 1.5));
+  const tier: Tier = startTier === "high" && level < LEVEL_LOW ? "high" : "low";
+  const effects = tier === "high";
   const [running, setRunning] = useState(true);
   /* Carga escalonada: 0 = rey y luces (capítulo I), 1 = tablero y suelo, 2 = postproceso.
      Así el primer fotograma llega rápido y el resto se compila durante la entrada. */
   const [stage, setStage] = useState(0);
+  const judgeAfter = useRef(Infinity);
   useMemo(() => {
     preloadPieceModels(tier);
     preloadClubRoom();
@@ -56,7 +68,20 @@ export default function Experience({ tier: initialTier, onReady }: { tier: Tier;
   const firstFrame = () => {
     onReady();
     requestAnimationFrame(() => setStage(1));
-    setTimeout(() => setStage(2), 900);
+    setTimeout(() => {
+      setStage(2);
+      judgeAfter.current = performance.now() + SETTLE_MS;
+    }, 900);
+  };
+  const onDecline = (api: { fps: number }) => {
+    if (performance.now() < judgeAfter.current) return;
+    if (process.env.NODE_ENV !== "production") {
+      const w = window as unknown as { __perf?: unknown[] };
+      (w.__perf ??= []).push({ t: Math.round(performance.now()), fps: api.fps, dpr, level });
+    }
+    judgeAfter.current = performance.now() + SETTLE_MS;
+    if (dpr > 1.1) setDpr(Math.max(1, dpr - 0.35));
+    else if (level < LEVEL_LOW) setLevel(level + 1);
   };
 
   useEffect(() => {
@@ -82,18 +107,13 @@ export default function Experience({ tier: initialTier, onReady }: { tier: Tier;
       aria-hidden
       tabIndex={-1}
     >
-      <PerformanceMonitor
-        flipflops={2}
-        onDecline={() => {
-          // Primero se baja la resolución; si no basta, se apagan los efectos.
-          setDpr((d) => {
-            if (d > 1.1) return Math.max(1, d - 0.35);
-            setEffects(false);
-            setTier("low");
-            return 1;
-          });
-        }}
-      />
+      {!forced && (
+        <PerformanceMonitor
+          // 30 fps sostenidos bastan para una escena que se mueve con el scroll.
+          bounds={(refresh) => (refresh > 100 ? [45, 90] : [24, 50])}
+          onDecline={onDecline}
+        />
+      )}
       <AdaptiveDpr pixelated={false} />
       <CameraRig />
       <Lights tier={tier} />
@@ -123,7 +143,7 @@ export default function Experience({ tier: initialTier, onReady }: { tier: Tier;
       )}
       {stage >= 2 && effects && (
         <Suspense fallback={null}>
-          <Effects />
+          <Effects lite={level >= LEVEL_LITE} />
         </Suspense>
       )}
     </Canvas>

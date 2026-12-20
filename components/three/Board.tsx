@@ -74,8 +74,9 @@ export function Board({ tier }: { tier: Tier }) {
       roughness: 1,
       roughnessMap: marble.roughMap,
       metalness: 0,
-      clearcoat: tier === "high" ? 0.6 : 0,
-      clearcoatRoughness: 0.08,
+      // Barniz suave: un espejo nítido devolvía el panel de luz como un halo blanco.
+      clearcoat: tier === "high" ? 0.35 : 0,
+      clearcoatRoughness: 0.2,
     });
     m.onBeforeCompile = (shader) => {
       shader.uniforms.uReveal = uniforms.uReveal;
@@ -85,6 +86,16 @@ export function Board({ tier }: { tier: Tier }) {
         .replace("#include <uv_vertex>", "#include <uv_vertex>\nvBoardUv = uv;");
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <common>", "#include <common>\nvarying vec2 vBoardUv;\nuniform float uReveal;\nuniform float uLight;")
+        // El panel de luz sobre la mesa se refleja en el mármol: más tenue, sin quemarse.
+        // (scene.environmentIntensity manda sobre envMapIntensity, por eso va en el shader.)
+        .replace(
+          "#include <lights_fragment_maps>",
+          `#include <lights_fragment_maps>
+          radiance *= 0.75;
+          #ifdef USE_CLEARCOAT
+            clearcoatRadiance *= 0.75;
+          #endif`,
+        )
         .replace(
           "#include <dithering_fragment>",
           `#include <dithering_fragment>
